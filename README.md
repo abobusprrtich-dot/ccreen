@@ -1,0 +1,90 @@
+<div align="center">
+<img src="build/icon.png" width="112" alt="" />
+
+# CCreen Code
+
+An open-source desktop experience for the Claude Code CLI on Windows, macOS and Linux.<br>
+Built by an enthusiast, not affiliated with Anthropic.
+
+</div>
+
+![A session in CCreen Code](docs/images/session.png)
+
+CCreen Code opens a window for the Claude Code that is already on your computer. Same sessions, same settings, same commands. You see diffs instead of escape codes, answer questions with a click, and keep several sessions going at once.
+
+## What you get
+
+**Conversations that are easy to read.** Tables, formulas, diagrams and highlighted code. The steps between answers fold into one line, and every turn ends with a card of the files that changed. One click puts them back.
+
+**Charts and small interactive pieces.** The app lends Claude two tools, so an answer can contain a real chart with tooltips and a table view, or a small drawing you can click. Drawings run in a closed-off frame without network access.
+
+![Charts in an answer](docs/images/charts.png)
+
+**Requests you control.** Allow a command once, or write the rule that should apply from now on and choose where it is kept: this session, this folder, everyone in the repository, or all your folders. Settings lists the rules, and Claude Code follows them in your terminal too.
+
+**Questions you answer with a key.** Several questions, multiple choices, previews side by side, and always room for your own words.
+
+![A question with previews](docs/images/question.png)
+
+**The tools around the work.** Uncommitted changes with a commit button, a file tree and editor, a real terminal, a browser for your local server, background tasks, and a side chat that answers without interrupting.
+
+**And more**
+
+- Two sessions side by side, or a session on its own branch in a separate worktree
+- Edit an earlier message and continue from there. The original session stays as it was
+- Search every session by title and by what was said
+- Saved prompts, permission modes, plans, plugins, connectors, memory and Remote Control
+- Insights: what you did and when, read from your sessions and kept on your computer
+- Light and dark themes, six accent colors, and a keyboard shortcut for almost everything
+
+![Insights](docs/images/insights.png)
+
+## Install
+
+You need [Claude Code](https://code.claude.com/docs/en/setup) and an account that can use it. If either is missing, the app tells you what to run.
+
+Download the file for your system from [Releases](https://github.com/abobusprrtich-dot/ccreen/releases).
+
+| System | File | First start |
+| :-- | :-- | :-- |
+| Windows 10 and 11 | `win-x64-setup.exe`, or `win-x64-portable.exe` to run without installing | The app is not signed, so Windows may warn you. Choose **More info**, then **Run anyway** |
+| macOS | `mac-arm64.dmg` for Apple silicon, `mac-x64.dmg` for Intel | The app is not notarized. Open it once, then allow it under **System Settings › Privacy & Security** |
+| Linux | `linux-x86_64.AppImage` or `linux-amd64.deb`, also for arm64 | Make the AppImage executable: `chmod +x CCreen-Code-*.AppImage` |
+
+Every release has a `SHA256SUMS.txt` to check a download against.
+
+## Signing in
+
+CCreen Code has no login of its own. Claude Code does that: run `claude auth login` in a terminal, or set `ANTHROPIC_API_KEY`. The app never sees a password, a code or a key. It only asks the CLI whether somebody is signed in.
+
+## Privacy and safety
+
+- The app collects nothing. It talks to the CLI on your computer and to nobody else.
+- Sessions stay where Claude Code keeps them. The app adds only its own settings file and a cache of totals.
+- Pictures from the web in an answer are not loaded, because that would tell their server that you read it.
+- A folder is used only after you trust it. Skipping permissions is a choice for one session and is never remembered.
+- The interface runs in a sandbox with a strict content policy. [SECURITY.md](SECURITY.md) says how to report a problem.
+
+## Build it yourself
+
+```sh
+git clone https://github.com/abobusprrtich-dot/ccreen.git
+cd ccreen
+npm ci --ignore-scripts
+node node_modules/electron/install.js
+npm start
+```
+
+`npm run check` runs the type check, the unit tests and the app checks. The app checks open the real window and drive the real Claude Code CLI against a small model that runs locally, so they cost nothing and need no account. `npm run dist` makes the packages for your system.
+
+[docs/architecture.md](docs/architecture.md) explains how the parts fit together, and [docs/cli-protocol.md](docs/cli-protocol.md) describes how the app talks to the CLI. Ideas and fixes are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Good to know
+
+- The app works with the `stream-json` interface of the CLI. Parts of it are not documented and can change with an update. The checks run against version 2.1.348.
+- Some commands need a full terminal, for example `/design-login`. Open the session menu and choose **Continue in a terminal**.
+- Dictation is left to your operating system: <kbd>Win</kbd> + <kbd>H</kbd> on Windows, or the dictation key on a Mac.
+
+## License
+
+[MIT](LICENSE). Claude and Claude Code are trademarks of Anthropic, PBC. This project uses the names only to say what it works with. Claude Code itself is not part of this repository or of its packages, and has its own terms.

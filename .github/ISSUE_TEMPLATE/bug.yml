@@ -1,0 +1,13 @@
+name: Something does not work
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: "What did you do, what did you expect, and what happened instead? Remove private parts of a conversation from screenshots." }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: System, options: [Windows, macOS, Linux] }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Versions, description: "CCreen Code: Settings › About. Claude Code: claude --version", placeholder: "0.1.0, 2.1.348" }
+    validations: { required: true }

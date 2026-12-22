@@ -1,0 +1,32 @@
+appId: dev.ccreen.app
+productName: CCreen Code
+copyright: Copyright © 2026 CCreen Code contributors
+directories: { output: dist, buildResources: build }
+files: [out/**, package.json, LICENSE, "!**/*.map"]
+# The terminal comes with small native programs, which cannot run from inside the archive.
+asarUnpack: ["**/node_modules/@lydell/**"]
+npmRebuild: false
+electronLanguages: [en-US]
+artifactName: CCreen-Code-${version}-${os}-${arch}.${ext}
+win:
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+nsis: { oneClick: true, perMachine: false, artifactName: "CCreen-Code-${version}-win-${arch}-setup.${ext}" }
+portable: { artifactName: "CCreen-Code-${version}-win-${arch}-portable.${ext}" }
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+    - { target: zip, arch: [arm64, x64] }
+  # Not notarized. An ad-hoc signature is what Apple silicon needs to start an app at all.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo: { NSMicrophoneUsageDescription: "Only when you dictate into a message." }
+linux:
+  category: Development
+  maintainer: CCreen Code contributors
+  synopsis: A desktop window for the Claude Code CLI
+  target:
+    - { target: AppImage, arch: [x64, arm64] }
+    - { target: deb, arch: [x64, arm64] }

@@ -1,0 +1,36 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  check:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { system: [ubuntu-latest, windows-latest, macos-latest] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      # Packages may not run scripts while they are installed. Electron fetches its program with a checksum instead.
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm run typecheck
+      - run: npm test
+      # The checks drive the real CLI against a model that runs locally, so they need no account.
+      - run: npm install --global @anthropic-ai/claude-code@2.1.348
+      - run: npm run build
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum node test/app/run.mjs
+      - if: runner.os != 'Linux'
+        run: node test/app/run.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "screens-${{ matrix.system }}", path: test/app/.runs/*/shots, include-hidden-files: true, retention-days: 7, if-no-files-found: ignore }
