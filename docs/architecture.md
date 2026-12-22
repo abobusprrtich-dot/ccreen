@@ -23,6 +23,7 @@ flowchart LR
 | `src/preload` | The only connection between the page and the main process |
 | `src/renderer` | The interface, written with React |
 | `test` | Unit tests, a stand-in for the model, and checks that drive the real app |
+| `site` | The page at abobusprrtich-dot.github.io/ccreen. `npm run site` puts it together |
 
 ## One path for live and saved messages
 

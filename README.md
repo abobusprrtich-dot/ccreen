@@ -6,11 +6,17 @@
 An open-source desktop experience for the Claude Code CLI on Windows, macOS and Linux.<br>
 Built by an enthusiast, not affiliated with Anthropic.
 
+[Download](https://github.com/abobusprrtich-dot/ccreen/releases/latest) &nbsp; [Website](https://abobusprrtich-dot.github.io/ccreen/) &nbsp; [Report a problem](https://github.com/abobusprrtich-dot/ccreen/issues/new/choose)
+
+[![Latest release](https://img.shields.io/github/v/release/abobusprrtich-dot/ccreen?color=2f7fe6)](https://github.com/abobusprrtich-dot/ccreen/releases/latest)
+[![Checks](https://github.com/abobusprrtich-dot/ccreen/actions/workflows/check.yml/badge.svg)](https://github.com/abobusprrtich-dot/ccreen/actions/workflows/check.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-2f7fe6)](LICENSE)
+
 </div>
 
-![A session in CCreen Code](docs/images/session.png)
+![A Claude Code session in the CCreen Code desktop app](docs/images/session.png)
 
-CCreen Code opens a window for the Claude Code that is already on your computer. Same sessions, same settings, same commands. You see diffs instead of escape codes, answer questions with a click, and keep several sessions going at once.
+CCreen Code is a free desktop app, a GUI for Claude Code. It opens a window for the Claude Code that is already on your computer. Same sessions, same settings, same commands. You see diffs instead of escape codes, answer questions with a click, and keep several sessions going at once.
 
 ## What you get
 
@@ -18,13 +24,13 @@ CCreen Code opens a window for the Claude Code that is already on your computer.
 
 **Charts and small interactive pieces.** The app lends Claude two tools, so an answer can contain a real chart with tooltips and a table view, or a small drawing you can click. Drawings run in a closed-off frame without network access.
 
-![Charts in an answer](docs/images/charts.png)
+![Charts inside a Claude Code answer](docs/images/charts.png)
 
 **Requests you control.** Allow a command once, or write the rule that should apply from now on and choose where it is kept: this session, this folder, everyone in the repository, or all your folders. Settings lists the rules, and Claude Code follows them in your terminal too.
 
 **Questions you answer with a key.** Several questions, multiple choices, previews side by side, and always room for your own words.
 
-![A question with previews](docs/images/question.png)
+![A question from Claude Code with previews of each choice](docs/images/question.png)
 
 **The tools around the work.** Uncommitted changes with a commit button, a file tree and editor, a real terminal, a browser for your local server, background tasks, and a side chat that answers without interrupting.
 
@@ -37,13 +43,13 @@ CCreen Code opens a window for the Claude Code that is already on your computer.
 - Insights: what you did and when, read from your sessions and kept on your computer
 - Light and dark themes, six accent colors, and a keyboard shortcut for almost everything
 
-![Insights](docs/images/insights.png)
+![Insights: messages and tokens over the last 30 days](docs/images/insights.png)
 
 ## Install
 
 You need [Claude Code](https://code.claude.com/docs/en/setup) and an account that can use it. If either is missing, the app tells you what to run.
 
-Download the file for your system from [Releases](https://github.com/abobusprrtich-dot/ccreen/releases).
+Download the file for your system from the [latest release](https://github.com/abobusprrtich-dot/ccreen/releases/latest).
 
 | System | File | First start |
 | :-- | :-- | :-- |
@@ -79,8 +85,21 @@ npm start
 
 [docs/architecture.md](docs/architecture.md) explains how the parts fit together, and [docs/cli-protocol.md](docs/cli-protocol.md) describes how the app talks to the CLI. Ideas and fixes are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Questions
+
+**Is there a GUI for Claude Code on Linux?** This is one. It comes as an AppImage and a `.deb` package, for x64 and arm64.
+
+**Do I need the terminal at all?** Only to install Claude Code and to sign in. The app shows both commands, and it has a terminal inside.
+
+**Does it work with my Claude plan or an API key?** It uses whatever the `claude` command on your computer uses. Billing and limits are the ones of Claude Code.
+
+**Can I switch between the app and the terminal?** Yes. Sessions are stored by Claude Code itself, so one that you start here continues in the terminal with `claude --resume`, and the other way round.
+
+**How is this different from Anthropic's own desktop app?** Anthropic's app is the official product. This one is open source, runs the CLI that you installed, and can be changed by anyone.
+
 ## Good to know
 
+- 0.1.0 is the first version. Its checks run against a stand-in for the model, not against every kind of account. If something behaves differently for you, please [open an issue](https://github.com/abobusprrtich-dot/ccreen/issues/new/choose).
 - The app works with the `stream-json` interface of the CLI. Parts of it are not documented and can change with an update. The checks run against version 2.1.348.
 - Some commands need a full terminal, for example `/design-login`. Open the session menu and choose **Continue in a terminal**.
 - Dictation is left to your operating system: <kbd>Win</kbd> + <kbd>H</kbd> on Windows, or the dictation key on a Mac.

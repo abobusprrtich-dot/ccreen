@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCreen Code: a desktop app and GUI for the Claude Code CLI</title>
+<meta name="description" content="Free, open-source desktop app for the Claude Code CLI on Windows, macOS and Linux. See diffs and charts, answer with a click, control what runs, and keep several sessions going.">
+<link rel="canonical" href="{{url}}">
+<meta name="theme-color" content="#1d5fc9">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CCreen Code">
+<meta property="og:title" content="CCreen Code: a desktop app for the Claude Code CLI">
+<meta property="og:description" content="Free and open source, for Windows, macOS and Linux. Built by an enthusiast, not affiliated with Anthropic.">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{url}}images/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The CCreen Code window with a Claude Code session">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "CCreen Code",
+  "description": "An open-source desktop experience for the Claude Code CLI. Built by an enthusiast, not affiliated with Anthropic.",
+  "url": "{{url}}",
+  "image": "{{url}}images/social.png",
+  "screenshot": "{{url}}images/session.png",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+  "softwareVersion": "{{version}}",
+  "downloadUrl": "{{repo}}/releases/latest",
+  "license": "https://opensource.org/license/mit",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{url}}"><img src="icon.svg" alt="" width="36" height="36">CCreen Code</a>
+  <nav aria-label="Main"><a href="#download">Download</a><a href="#questions">Questions</a><a href="{{repo}}">GitHub</a></nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1>An <span class="whole">open-source</span> desktop experience for the Claude Code CLI</h1>
+  <p class="lead">CCreen Code opens a window for the Claude Code that is already on your computer. Same sessions, same settings, same commands, on Windows, macOS and Linux.</p>
+  <p class="actions"><a class="button" id="get" href="#download">Download</a><a class="button quiet" href="{{repo}}">Read the code</a></p>
+  <p class="small">Free, MIT license. Built by an enthusiast, not affiliated with Anthropic.</p>
+</section>
+
+<figure class="compare" style="--at: 34%">
+  <div class="stage">
+    <img class="app" src="images/session.png" width="1440" height="900" alt="A Claude Code session in CCreen Code, with a task list, a summary of changes and the files it made" fetchpriority="high">
+    <div class="terminal" aria-hidden="true"><pre><b>&gt; The API is slow. Can you find out why and fix it?</b>
+
+<i class="g">●</i> <b>Read</b>(src/api.ts)
+  <i>⎿  Read 64 lines (ctrl+r to expand)</i>
+
+<i class="g">●</i> <b>Search</b>(pattern: "cache")
+  <i>⎿  Found 2 files (ctrl+r to expand)</i>
+
+<i class="g">●</i> <b>Update Todos</b>
+  <i>⎿</i>  ☒ <s>Measure</s>
+     ☐ <b>Add a cache</b>
+     ☐ Write a test
+
+● Every request reads the same rows again. I will add
+  a small cache.
+
+<i class="g">●</i> <b>Write</b>(src/cache.ts)
+  <i>⎿  Wrote 3 lines to src/cache.ts</i>
+     <i class="add">1 + export const cache = new Map()</i>
+
+<i class="g">●</i> <b>Update</b>(src/api.ts)
+  <i>⎿  Updated src/api.ts with 1 addition and 1 removal</i>
+     <i class="del">8 -   return db.read(key)                 </i>
+     <i class="add">8 +   return cache.get(key) ?? load(key)  </i>
+
+● Here is what I found. The <b>short version</b>: the cache
+  helps, but only for <i class="em">repeated</i> reads.
+
+  | Endpoint | Before   | After    | Note        |
+  |:---------|---------:|---------:|:-----------:|
+  | /users   | 1,240 ms |   310 ms | cached      |</pre></div>
+    <span class="edge" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="34" aria-label="Compare the terminal with CCreen Code" aria-valuetext="34% terminal">
+  </div>
+  <figcaption>Drag to compare. On the left the session as a terminal shows it, redrawn for this page. On the right the same one in CCreen Code.</figcaption>
+</figure>
+
+<section class="pair">
+  <div><h2>Answers that are easy to read</h2>
+    <p>Tables, formulas, diagrams and highlighted code look the way they should. The steps between answers fold into one line, and every turn ends with a card of the files that changed. One click puts them back.</p>
+    <p>Claude can also put a real chart into an answer, with tooltips, a table view and a picture to save. Seven kinds are built in.</p></div>
+  <img src="images/charts.png" width="1440" height="900" loading="lazy" alt="A bar chart of response times and a line chart of requests inside a Claude Code answer">
+</section>
+
+<section class="pair flip">
+  <div><h2>Nothing runs without your say</h2>
+    <p>Allow a command once, or write the rule that should apply from now on and choose where it is kept: this session, this folder, everyone in the repository, or all your folders. Claude Code follows the same rules in your terminal.</p>
+    <p>Questions come with their choices, previews side by side and room for your own words. Answer them with one key.</p></div>
+  <img src="images/question.png" width="1440" height="900" loading="lazy" alt="A question from Claude Code with two choices and a preview of each">
+</section>
+
+<section class="more">
+  <h2>The tools around the work</h2>
+  <dl>
+    <div><dt>Several sessions</dt><dd>Run them at once, put two side by side, or give one its own branch in a separate worktree.</dd></div>
+    <div><dt>Changes</dt><dd>See what is not committed yet, read the diff and commit it.</dd></div>
+    <div><dt>Files, terminal, browser</dt><dd>An editor, a real shell and a view of your local server open beside the session.</dd></div>
+    <div><dt>Second thoughts</dt><dd>Undo the files of a turn, or edit an earlier message and continue from there in a copy.</dd></div>
+    <div><dt>Search</dt><dd>Find a session by its title or by anything that was said in it.</dd></div>
+    <div><dt>Plugins and connectors</dt><dd>Install, turn off and remove them, and fill in the forms that connectors send.</dd></div>
+    <div><dt>Insights</dt><dd>What you did and when, read from your sessions and kept on your computer.</dd></div>
+    <div><dt>Privacy</dt><dd>The app collects nothing. It talks to the CLI on your computer and has no login of its own.</dd></div>
+  </dl>
+</section>
+
+<section class="download" id="download">
+  <h2>Download version {{version}}</h2>
+  <p>You need <a href="https://code.claude.com/docs/en/setup">Claude Code</a> and an account that can use it. If either is missing, the app tells you what to run.</p>
+  <table>
+    <thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">First start</th></tr></thead>
+    <tbody>
+      <tr data-os="windows"><th scope="row">Windows 10 and 11</th><td><a data-main href="{{files}}-win-x64-setup.exe">Installer</a><a href="{{files}}-win-x64-portable.exe">Portable, nothing to install</a></td><td>The app is not signed, so Windows may warn you. Choose More info, then Run anyway.</td></tr>
+      <tr data-os="mac"><th scope="row">macOS</th><td><a data-main href="{{files}}-mac-arm64.dmg">Apple silicon</a><a href="{{files}}-mac-x64.dmg">Intel</a></td><td>The app is not notarized. Open it once, then allow it under System Settings, Privacy &amp; Security.</td></tr>
+      <tr data-os="linux"><th scope="row">Linux</th><td><a data-main href="{{files}}-linux-x86_64.AppImage">AppImage, x64</a><a href="{{files}}-linux-amd64.deb">.deb, x64</a><a href="{{files}}-linux-arm64.AppImage">AppImage, arm64</a><a href="{{files}}-linux-arm64.deb">.deb, arm64</a></td><td>Make the AppImage executable: <code>chmod +x CCreen-Code-*.AppImage</code></td></tr>
+    </tbody>
+  </table>
+  <p class="small">Check a download against <a href="{{download}}/SHA256SUMS.txt">SHA256SUMS.txt</a>. Older versions are on <a href="{{repo}}/releases">GitHub</a>.</p>
+</section>
+
+<section class="questions" id="questions">
+  <h2>Questions</h2>
+  <details open><summary>Is there a GUI for Claude Code on Linux?</summary><p>This is one. It comes as an AppImage and a .deb package, for x64 and arm64.</p></details>
+  <details><summary>Does it work with my Claude plan or an API key?</summary><p>It uses whatever the <code>claude</code> command on your computer uses. Billing and limits are the ones of Claude Code.</p></details>
+  <details><summary>Can I switch between the app and the terminal?</summary><p>Yes. Sessions are stored by Claude Code itself, so one that you start here continues in the terminal with <code>claude --resume</code>, and the other way round.</p></details>
+  <details><summary>How is this different from Anthropic’s own desktop app?</summary><p>Anthropic’s app is the official product. This one is open source, runs the CLI that you installed, and can be changed by anyone.</p></details>
+  <details><summary>How finished is it?</summary><p>This is an early version. Its checks open the real window on Windows, macOS and Linux and drive the real CLI against a stand-in for the model. If something behaves differently with your account, <a href="{{repo}}/issues/new/choose">open an issue</a>.</p></details>
+</section>
+</main>
+
+<footer><p>Claude and Claude Code are trademarks of Anthropic, PBC. CCreen Code uses the names only to say what it works with.</p><p><a href="{{repo}}">Source code</a> <a href="{{repo}}/blob/main/LICENSE">MIT license</a> <a href="{{repo}}/blob/main/CONTRIBUTING.md">Contribute</a></p></footer>
+<script src="page.js" defer></script>
+</body>
+</html>

@@ -14,7 +14,7 @@
   "license": "MIT",
   "private": true,
   "author": "CCreen Code contributors",
-  "homepage": "https://github.com/abobusprrtich-dot/ccreen#readme",
+  "homepage": "https://abobusprrtich-dot.github.io/ccreen/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/abobusprrtich-dot/ccreen.git"
@@ -27,6 +27,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "site": "node scripts/site.mjs",
     "start": "node scripts/build.mjs && electron .",
     "dev": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
