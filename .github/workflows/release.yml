@@ -25,7 +25,7 @@ jobs:
       - run: npm run dist
         env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
       # Open the finished program and run the checks against it, so a package that does not start is never published.
-      - run: npm install --global @anthropic-ai/claude-code@2.1.348
+      - run: npm install --global @anthropic-ai/claude-code@2.1.356
       - if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum node test/app/run.mjs
         env: { CCREEN_APP: "${{ github.workspace }}/dist/linux-unpacked/ccreen" }

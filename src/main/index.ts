@@ -4,7 +4,7 @@ import path from "node:path"
 import { Worker } from "node:worker_threads"
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, protocol, screen, session, shell, type MenuItemConstructorOptions } from "electron"
 import type { Calls, Events, Json, Plugin, StartOptions } from "../shared/types.ts"
-import { cliStatus, findCli, runCli } from "./cli.ts"
+import { cliStatus, configFolder, findCli, runCli, updateCli, updatesItself } from "./cli.ts"
 import { Engine } from "./engine.ts"
 import * as files from "./files.ts"
 import { gitChanges, gitCommit } from "./git.ts"
@@ -114,7 +114,7 @@ const calls: { [K in keyof Calls]: (...args: Parameters<Calls[K]>) => ReturnType
   },
   "app:waiting": (count) => { app.setBadgeCount(count) },
   "settings:set": (change) => changeSettings(change),
-  "dialog:folder": async (from) => (await dialog.showOpenDialog(window!, { defaultPath: from, properties: ["openDirectory", "createDirectory"] })).filePaths[0] ?? null,
+  "dialog:folder": async (from) => (await dialog.showOpenDialog(window!, { title: "Choose a folder for Claude to work in", message: "Choose a folder for Claude to work in", defaultPath: from || app.getPath("home"), properties: ["openDirectory", "createDirectory"] })).filePaths[0] ?? null,
   "dialog:files": async (from) => (await dialog.showOpenDialog(window!, { defaultPath: from, properties: ["openFile", "multiSelections"] })).filePaths,
   "dialog:save": async (name, content) => {
     const { filePath } = await dialog.showSaveDialog(window!, { defaultPath: path.join(app.getPath("documents"), name) })
@@ -123,7 +123,17 @@ const calls: { [K in keyof Calls]: (...args: Parameters<Calls[K]>) => ReturnType
   },
   "cli:status": () => cliStatus(),
   "cli:signOut": async () => { await Promise.all([...engines.values()].map((x) => x.close())); engines.clear(); const { code, text } = await runCli(["auth", "logout"]); if (code) throw new Error(text) },
-  "cli:update": async () => (await runCli(["update"], 300)).text,
+  "cli:update": () => updateCli(),
+  "cli:keep": async () => {
+    const note = path.join(app.getPath("userData"), "updates.json")
+    let last = 0
+    try { last = JSON.parse(fs.readFileSync(note, "utf8")).at ?? 0 } catch { /* never yet */ }
+    let own = {}
+    try { own = JSON.parse(fs.readFileSync(path.join(configFolder(), "settings.json"), "utf8")) } catch { /* no settings */ }
+    if (testing || !settings().keepUpdated || Date.now() - last < 12 * 3600_000 || !updatesItself(await findCli(), process.env, own)) return null
+    fs.writeFileSync(note, JSON.stringify({ at: Date.now() }))
+    return updateCli()
+  },
   "plugins:list": plugins,
   "plugins:change": async (verb, id) => {
     if (!["install", "uninstall", "enable", "disable"].includes(verb) || id.startsWith("-")) throw new Error("Not possible.")
@@ -145,15 +155,15 @@ const calls: { [K in keyof Calls]: (...args: Parameters<Calls[K]>) => ReturnType
   "engine:refuse": (id, request, error) => running(id).refuse(request, error),
   "engine:close": async (id) => { const engine = engines.get(id); engines.delete(id); await engine?.close() },
   "catalog:read": catalog,
-  "git:changes": gitChanges,
+  "git:changes": (cwd) => (cwd ? gitChanges(cwd) : null),
   "git:commit": gitCommit,
-  "files:find": files.findFiles,
-  "files:list": files.listFolder,
+  "files:find": (cwd, query, count) => (cwd ? files.findFiles(cwd, query, count) : []),
+  "files:list": (folder) => (folder ? files.listFolder(folder) : []),
   "files:open": files.openFile,
   "files:write": files.writeFile,
   "files:image": files.readImage,
   "files:resolve": files.resolveTarget,
-  "files:notes": files.notes,
+  "files:notes": (cwd) => (cwd ? files.notes(cwd) : { folder: "", files: [], instructions: null }),
   "rules:read": files.readRules,
   "rules:change": files.changeRule,
   "visual:put": (html) => { const id = randomUUID(); drawings.set(id, html); if (drawings.size > 200) drawings.delete(drawings.keys().next().value!); return `ccreen://visual/${id}` },

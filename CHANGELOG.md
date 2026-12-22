@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- New models show up on their own: Claude Code is kept up to date, as it is in a terminal. A switch in Settings turns that off
+- The model menu shows the newest models first, older ones under "More models", and a number key for each
+- Models that a plan does not include are hidden. With usage credits turned on they ask before they are used
+- A picture of your own beside your name
+- The first message asks for a folder if none is chosen. Before, it failed with "This folder no longer exists"
+- An empty path could be saved as a trusted folder, which on macOS and Linux covered every folder. It is ignored and removed now
+
 ## 0.1.0
 
 The first version.

@@ -62,6 +62,7 @@ export function readImage(file: string) {
 
 /** Turns "src/app.ts:42" from an answer into a file on this computer. */
 export function resolveTarget(cwd: string, target: string) {
+  if (!cwd) return null
   let value = target.trim()
   try { value = decodeURIComponent(value) } catch { /* a plain % */ }
   value = withoutLine(value.replace(/^file:\/\/\/?(?=[a-z]:)/i, "").replace(/^file:\/\//, ""))
@@ -102,7 +103,7 @@ function repositoryOf(folder: string, mark: string) {
     return path.dirname(path.resolve(store, fs.readFileSync(path.join(store, "commondir"), "utf8").trim()))
   } catch { return folder }
 }
-const rulesFiles = (cwd: string, scope: RuleScope) => scope === "user" ? [path.join(configFolder(), "settings.json")] : scope === "project" ? [path.join(cwd, ".claude", "settings.json")] : personalFolders(cwd).map((folder) => path.join(folder, ".claude", "settings.local.json"))
+const rulesFiles = (cwd: string, scope: RuleScope) => scope === "user" ? [path.join(configFolder(), "settings.json")] : !cwd ? [] : scope === "project" ? [path.join(cwd, ".claude", "settings.json")] : personalFolders(cwd).map((folder) => path.join(folder, ".claude", "settings.local.json"))
 
 function readSettings(file: string): Record<string, any> {
   if (!fs.existsSync(file)) return {}
@@ -116,13 +117,14 @@ export function readRules(cwd: string): AllRules {
     const found = rulesFiles(cwd, scope).map(readSettings)
     return Object.fromEntries(kinds.map((kind) => [kind, [...new Set(found.flatMap((settings) => rulesIn(settings, kind)))]])) as Rules
   }
-  return { user: read("user"), project: read("project"), local: read("local"), folder: personalFolders(cwd)[0] }
+  return { user: read("user"), project: read("project"), local: read("local"), folder: cwd ? personalFolders(cwd)[0] : "" }
 }
 
 /** Changes one rule and leaves the rest of the file alone, because the CLI writes to it too. */
 export function changeRule(cwd: string, scope: RuleScope, kind: RuleKind, rule: string, add: boolean) {
   if (!kinds.includes(kind)) throw new Error("Not a kind of rule.")
   const files = rulesFiles(cwd, scope)
+  if (!files.length) throw new Error("Choose a folder first.")
   if (add) return writeRule(files[0], kind, rule, true)
   for (const file of files) if (rulesIn(readSettings(file), kind).includes(rule)) writeRule(file, kind, rule, false)
 }

@@ -94,3 +94,21 @@ export async function cliStatus(): Promise<CliStatus> {
     return { ...base, path: file, error: error instanceof Error ? error.message : String(error) }
   }
 }
+
+export async function cliVersion(): Promise<string> { try { return (await runCli(["--version"], 15)).text.match(/\d+\.\d+\.\d+/)?.[0] ?? "" } catch { return "" } }
+
+/** Run the updater of Claude Code itself. It decides what is new and where it comes from. */
+export async function updateCli(): Promise<{ version: string; updated: boolean; text: string }> {
+  const before = await cliVersion()
+  const { code, text } = await runCli(["update"], 900)
+  if (code) throw new Error(text.split("\n").filter(Boolean).pop() ?? "Claude Code was not updated.")
+  const version = await cliVersion()
+  return { version, updated: version !== before, text }
+}
+
+/** Claude Code keeps a native install up to date by itself, but only while it runs in a terminal. Other installs belong to a package manager. */
+export function updatesItself(file: string | null, env: Record<string, string | undefined>, userSettings: Record<string, any> = {}, homeFolder = home): boolean {
+  if (!file || path.resolve(path.dirname(file)) !== path.resolve(homeFolder, ".local", "bin")) return false
+  const off = (value: unknown) => value !== undefined && !["", "0", "false", "no", "off"].includes(String(value).toLowerCase())
+  return !["DISABLE_AUTOUPDATER", "DISABLE_UPDATES"].some((name) => off(env[name]) || off(userSettings.env?.[name]))
+}

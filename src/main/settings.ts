@@ -17,6 +17,9 @@ export function settings(): Settings {
     const standard = (defaultSettings as Json)[key]
     if (key === "bounds" || (standard !== undefined && typeof standard === typeof value && Array.isArray(standard) === Array.isArray(value))) next[key] = value
   }
+  // An empty path would match every folder on macOS and Linux.
+  next.trusted = next.trusted.filter((folder: unknown) => typeof folder === "string" && folder.trim() !== "")
+  if (!/^data:image\/(webp|png|jpeg);base64,/.test(next.picture)) next.picture = ""
   // Skipping permissions is a choice for one session. It is never restored.
   if (!["default", "acceptEdits", "auto"].includes(next.mode)) next.mode = "default"
   return (current = next as Settings)

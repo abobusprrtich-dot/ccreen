@@ -2,9 +2,10 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 import { parseRule } from "../../shared/rules.ts"
 import { baseName } from "../../shared/text.ts"
 import type { AllRules, RuleKind, RuleScope, Settings as All } from "../../shared/types.ts"
-import { applyFlags, attempt, changed, checkCli, closeModal, editFile, failure, modes, notify, openMenu, openPage, openTerminal, openTool, readUsage, restart, set, signOut, speak, state, tokens, useApp } from "../app.ts"
+import { applyFlags, attempt, changed, checkCli, closeModal, editFile, failure, modes, notify, openMenu, openPage, openTerminal, openTool, readUsage, restart, set, signOut, speak, state, tokens, updateCli, useApp } from "../app.ts"
 import { bridge, call, keys } from "../bridge.ts"
 import { Button, Finder, IconButton, Segments, Switch } from "./basics.tsx"
+import { PicturePicker } from "./Avatar.tsx"
 import { byKey, compactSizes, Limits, planName } from "./Cards.tsx"
 import { Icon } from "./Icon.tsx"
 import { Logo } from "./Logo.tsx"
@@ -31,7 +32,7 @@ function RuleList() {
   const change = async (kind: RuleKind, rule: string, add: boolean) => { await attempt(() => call("rules:change", cwd, scope, kind, rule, add)); await read() }
   const add = (kind: RuleKind) => { const rule = (text[kind] ?? "").trim(); if (!rule) return; if (!parseRule(rule)) return notify("Write a tool name, with details in brackets if needed: Bash(npm test *)"); if (!all[scope][kind].includes(rule)) void change(kind, rule, true); setText({ ...text, [kind]: "" }) }
   return <>
-    <div className="set-row"><div><b>Rules for</b><p>{scope === "user" ? "Every folder on this computer" : scope === "local" ? `${baseName(all.folder)}, only for you` : `${baseName(cwd)}, for everyone who uses the repository`}</p></div><Segments label="Rules for" value={scope} change={setScope} options={[["user", "All folders"], ["local", "This folder"], ["project", "Shared"]]} /></div>
+    <div className="set-row"><div><b>Rules for</b><p>{scope === "user" ? "Every folder on this computer" : scope === "local" ? `${baseName(all.folder)}, only for you` : `${baseName(cwd)}, for everyone who uses the repository`}</p></div><Segments label="Rules for" value={scope} change={setScope} options={cwd ? [["user", "All folders"], ["local", "This folder"], ["project", "Shared"]] : [["user", "All folders"]]} /></div>
     {kinds.map(([kind, name, note]) => <section key={kind} className="rule-kind"><h4>{name} <span className="dim">{scope === "project" && kind === "allow" ? "Runs without asking, once you have trusted this folder in Claude Code itself" : note}</span></h4><ul>{all[scope][kind].map((rule) => <li key={rule}><code>{rule}</code><IconButton icon="X" label={`Remove ${rule}`} size={13} className="small" onClick={() => void change(kind, rule, false)} /></li>)}</ul>
       <form onSubmit={(e) => { e.preventDefault(); add(kind) }}><input value={text[kind] ?? ""} spellCheck={false} placeholder={kind === "allow" ? "Bash(npm test *)" : kind === "ask" ? "Bash(git push *)" : "Read(./.env)"} aria-label={`New rule: ${name}`} onChange={(e) => setText({ ...text, [kind]: e.target.value })} /><Button type="submit" disabled={!(text[kind] ?? "").trim()}>Add</Button></form></section>)}
   </>
@@ -49,14 +50,16 @@ export function SettingsWindow({ section }: { section: string }) {
   // Search shows the rows of every section that match.
   const row = (title: string, note: ReactNode, end?: ReactNode) => { if (words && !`${title} ${typeof note === "string" ? note : ""}`.toLowerCase().includes(words)) return null; hits++; return <div className="set-row" key={title}><div><b>{title}</b>{note && <p>{note}</p>}</div>{end}</div> }
   const group = (title: string, ...rows: ReactNode[]) => { const real = rows.flat().filter(Boolean); return real.length ? <section key={title}><h3>{title}</h3>{real}</section> : null }
-  const toggle = (title: string, note: string, key: "memory" | "suggestions" | "visuals" | "followOutput" | "notify" | "sound" | "wideColumn" | "environment", after?: () => void) => row(title, note, <Switch on={s[key]} label={title} change={(on) => { set({ [key]: on }); after?.() }} />)
+  const toggle = (title: string, note: string, key: "keepUpdated" | "memory" | "suggestions" | "visuals" | "followOutput" | "notify" | "sound" | "wideColumn" | "environment", after?: () => void) => row(title, note, <Switch on={s[key]} label={title} change={(on) => { set({ [key]: on }); after?.() }} />)
   const flags = (change: Partial<All>) => { set(change); void applyFlags() }
 
   const parts: Record<string, () => ReactNode> = {
-    Account: () => group("Account",
+    Account: () => <>{group("Your profile",
+      row("Picture", "Only you see it. It stays on this computer", <PicturePicker />),
+      row("Your name", "Used in the greeting", <input className="text" value={s.name} maxLength={40} aria-label="Your name" onChange={(e) => set({ name: e.target.value })} />))}
+      {group("Account",
       row(cli?.signedIn ? cli.email ?? "Signed in" : cli?.path ? "Not signed in" : "Claude Code is not installed", cli?.signedIn ? [planName(), cli.organization].filter(Boolean).join(", ") || "Shared with the claude command on this computer" : "Signing in and out is done by Claude Code itself", cli?.signedIn ? <Button onClick={() => void signOut()}>Sign out</Button> : <span className="ends"><Button onClick={() => openTerminal("claude auth login")}>Open the terminal</Button><Button onClick={() => void checkCli()}>Check again</Button></span>),
-      row("Your name", "Used in the greeting", <input className="text" value={s.name} maxLength={40} aria-label="Your name" onChange={(e) => set({ name: e.target.value })} />),
-      row("Billing", "Handled by Anthropic. This app cannot see or change it", <Button onClick={web(byKey() ? "https://platform.claude.com/settings/billing" : "https://claude.ai/settings/billing")}>Open <Icon name="ArrowUpRight" size={14} /></Button>)),
+      row("Billing", "Handled by Anthropic. This app cannot see or change it", <Button onClick={web(byKey() ? "https://platform.claude.com/settings/billing" : "https://claude.ai/settings/billing")}>Open <Icon name="ArrowUpRight" size={14} /></Button>))}</>,
     Usage: () => words ? group("Usage", row("Plan usage limits", "", <Button onClick={() => { setQuery(""); go("Usage") }}>Show</Button>)) : <><h3>Plan usage limits</h3><Limits /><div className="ask-actions"><Button onClick={() => void readUsage()}>Refresh</Button><Button onClick={web("https://claude.ai/settings/usage")}>Usage page <Icon name="ArrowUpRight" size={14} /></Button><Button onClick={() => openPage("insights")}>Insights</Button></div></>,
     General: () => <>
       {group("Your setup", row("Personal instructions", "What Claude should know in every folder", <Button onClick={instructions}>Edit</Button>),
@@ -66,11 +69,11 @@ export function SettingsWindow({ section }: { section: string }) {
         row("While Claude is working", "Hold Ctrl when you send to do the other one", <Segments label="While Claude is working" value={s.whileBusy} change={(v) => set({ whileBusy: v })} options={[["queue", "Queue"], ["steer", "Send right away"]]} />),
         row("Transcript view", "How much of the work you see", <Segments label="Transcript view" value={s.view} change={(v) => set({ view: v })} options={[["normal", "Normal"], ["focus", "Focus"], ["thinking", "Thinking"], ["verbose", "Verbose"]]} />),
         toggle("Follow the answer", "Stay at the end while Claude writes", "followOutput"), toggle("Charts and drawings", "Lets Claude show charts and small interactive pieces in the conversation. Applies when a session starts", "visuals"), toggle("Suggest a next step", "A short suggestion after Claude finishes. Uses a little of your limit. Applies when a session starts", "suggestions"))}
-      {group("Claude Code", row(cli?.version ? `Version ${cli.version}` : "Installed at", cli?.path ?? "Not installed", <Button disabled={!cli?.path} onClick={() => { notify("Updating Claude Code…", "info"); void attempt(async () => notify((await call("cli:update")).split("\n").filter(Boolean).pop() ?? "Up to date.", "info")) }}>Update</Button>), row("Saved prompts", "Texts you insert with /", <Button onClick={() => openPage("prompts")}>Open</Button>), row("Plugins and connectors", "", <Button onClick={() => openPage("plugins")}>Open</Button>))}</>,
+      {group("Claude Code", row(cli?.version ? `Version ${cli.version}` : "Installed at", cli?.path ?? "Not installed", <Button disabled={!cli?.path} onClick={() => void updateCli()}>Update</Button>), toggle("Keep Claude Code up to date", "Runs its own updater in the background, as it does in a terminal. New models come with new versions", "keepUpdated"), row("Saved prompts", "Texts you insert with /", <Button onClick={() => openPage("prompts")}>Open</Button>), row("Plugins and connectors", "", <Button onClick={() => openPage("plugins")}>Open</Button>))}</>,
     Permissions: () => <>{group("How Claude asks", row("Mode for new sessions", "Skipping permissions is always a choice for one session", <Pick label="Mode for new sessions" value={s.mode} options={modes.filter((m) => !["plan", "bypassPermissions"].includes(m.id)).map((m) => [m.id, m.name])} change={(v) => set({ mode: v as All["mode"] })} />))}{!words && <section><h3>Rules</h3><p className="dim">Claude Code reads these rules itself, so they also apply in your terminals. When rules disagree, Never wins, then Always asks.</p><RuleList /></section>}</>,
     "Your Claude": () => group("Your Claude",
       row("Language", "The language Claude answers in", <Pick label="Language" value={s.language} options={languages.map((l) => [l, l || "Same as my messages"])} change={(v) => flags({ language: v })} />), row("Personal instructions", "What Claude should know in every folder", <Button onClick={instructions}>Edit</Button>),
-      toggle("Memory", "Claude notes what it learns about each folder and uses it later", "memory", () => void applyFlags()), row(`Memories for ${baseName(state.focused!.cwd)}`, "", <Button onClick={() => { closeModal(); openTool("memory") }}>Open</Button>),
+      toggle("Memory", "Claude notes what it learns about each folder and uses it later", "memory", () => void applyFlags()), state.focused!.cwd && row(`Memories for ${baseName(state.focused!.cwd)}`, "", <Button onClick={() => { closeModal(); openTool("memory") }}>Open</Button>),
       row("Auto-compact at", "Claude summarizes older messages when a session reaches this size", <Pick label="Auto-compact at" value={String(s.autoCompact)} options={compactSizes.map((n) => [String(n), n ? `${tokens(n)} tokens` : "Claude Code default"])} change={(v) => flags({ autoCompact: Number(v) })} />),
       row("Voice", "Reads answers aloud", <span className="ends"><Pick label="Voice" value={s.voice} options={[["", "System default"], ...voices.map((v): [string, string] => [v, v])]} change={(v) => set({ voice: v })} /><IconButton icon="Play" label="Try the voice" size={16} onClick={() => speak("Hello. This is how answers sound.")} /></span>)),
     Appearance: () => group("Appearance",

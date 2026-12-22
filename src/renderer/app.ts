@@ -1,4 +1,5 @@
 import { type ReactNode, useSyncExternalStore } from "react"
+import { creditsFor, modelMenu, type ModelRow } from "../shared/models.ts"
 import { baseName, count, modelName, samePath, shorten } from "../shared/text.ts"
 import { type CliStatus, defaultSettings, type Json, type Mode, type SessionInfo, type Settings, type View } from "../shared/types.ts"
 import { bridge, call } from "./bridge.ts"
@@ -42,7 +43,7 @@ export class Chat extends Conversation {
 export type PageName = "projects" | "library" | "plugins" | "insights" | "prompts"
 export type ToolKind = "changes" | "browser" | "files" | "terminal" | "side" | "tasks" | "memory"
 export interface Tab { id: string; kind: ToolKind | "document" | "editor" | "image" | "diff"; title: string; path?: string; line?: number; hint?: string; rows?: string[]; picture?: Picture; dirty?: boolean; url?: string; run?: string }
-export interface MenuItem { icon?: string; label: string; hint?: string; note?: string; on?: boolean; act?: () => void; more?: () => (MenuItem | "line")[]; out?: boolean; danger?: boolean; disabled?: boolean }
+export interface MenuItem { icon?: string; label: string; hint?: string; note?: string; badge?: string; value?: string; on?: boolean; act?: () => void; more?: () => (MenuItem | "line")[]; out?: boolean; danger?: boolean; disabled?: boolean }
 export interface Layer { anchor: DOMRect; items?: (MenuItem | "line")[]; title?: string; node?: ReactNode; width?: number; side: "below" | "above" | "right"; owner: unknown }
 export interface Dialog { title: string; text?: ReactNode; action: string; danger?: boolean; field?: { value: string; hint?: string }; done(value: string | boolean): void }
 export interface Notice { id: number; text: string; tone: "bad" | "info"; action?: { label: string; act: () => void } }
@@ -198,6 +199,7 @@ export async function boot() {
   state.ready = true
   changed()
   await Promise.all([checkCli(), listSessions()])
+  void keepCli()
 }
 const byKey = (key: string) => state.chats.find((c) => c.key === key)
 
@@ -205,7 +207,7 @@ let checking: Promise<void> | null = null
 export const checkCli = () => (checking ??= (async () => {
   try {
     const was = state.cli?.signedIn
-    state.cli = await call("cli:status")
+    state.cli = { version: state.cli?.version, ...(await call("cli:status")) }
     if (state.cli.signedIn) { for (const chat of state.chats) chat.signedOut = false; if (!was || !state.models.length) void readCatalog() }
     changed()
   } catch (error) { failure(error) } finally { checking = null }
@@ -217,11 +219,28 @@ export async function readCatalog() {
     const { initialize, usage } = await call("catalog:read")
     learn(initialize)
     if (usage) state.usage = usage
+    fitModels()
     changed()
   } catch { /* the first session asks again */ }
 }
+
+/** New models come with new versions of Claude Code. A session that waits continues with the new version. */
+async function useNewCli({ version, updated }: { version: string; updated: boolean }) {
+  if (!updated) return
+  for (const chat of state.chats) if (chat.running && !chat.busy && !chat.waiting) await restart(chat)
+  await checkCli()
+  if (state.cli) state.cli.version = version
+  await readCatalog()
+  notify(`Claude Code was updated to ${version}.`, "info")
+}
+async function keepCli() { try { const done = await call("cli:keep"); if (done) await useNewCli(done) } catch (error) { console.warn("Claude Code was not updated:", error) } }
+export async function updateCli() {
+  notify("Updating Claude Code. This can take a few minutes.", "info")
+  await attempt(async () => { const done = await call("cli:update"); if (done.updated) await useNewCli(done); else notify(`Claude Code ${done.version} is up to date.`, "info") })
+}
 function learn(answer: Json, chat?: Chat) {
   if (answer?.models?.length) state.models = answer.models
+  if (answer?.claude_code_version && state.cli) state.cli.version = answer.claude_code_version
   if (answer?.available_output_styles?.length) state.styles = answer.available_output_styles
   if (answer?.commands?.length) { if (chat) chat.commands = answer.commands; else state.commands = answer.commands }
 }
@@ -377,7 +396,7 @@ function ended(chat: Chat) {
   refreshTools()
 }
 
-export const trusted = (folder: string) => state.settings.trusted.some((x) => samePath(x, folder) || folder.replace(/\\/g, "/").toLowerCase().startsWith(x.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() + "/"))
+export const trusted = (folder: string) => folder !== "" && state.settings.trusted.some((x) => x !== "" && ( samePath(x, folder) || folder.replace(/\\/g, "/").toLowerCase().startsWith(x.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() + "/")))
 async function trust(folder: string) {
   if (trusted(folder)) return true
   const yes = await confirm({ title: "Do you trust this folder?", text: `${folder}\n\nClaude Code can read and change files here with your permission. It also starts the hooks and connectors that the folder’s own settings define, so continue only with code you trust.`, action: "Trust and continue" })
@@ -394,7 +413,14 @@ export async function ensure(chat: Chat) {
 class Cancelled extends Error {}
 async function begin(chat: Chat) {
   if (!state.cli?.path) { await checkCli(); if (!state.cli?.path) throw new Cancelled() }
+  if (!chat.cwd) {
+    const folder = await call("dialog:folder", "")
+    if (!folder) throw new Cancelled()
+    chat.cwd = folder
+    set({ folder })
+  }
   if (!(await trust(chat.cwd))) throw new Cancelled()
+  fitModels()
   // Two programs that continue the same session at once would split its history.
   if (chat.started && !chat.ours && !chat.fork) {
     await listSessions()
@@ -524,8 +550,28 @@ export async function setMode(chat: Chat, mode: Mode) {
 export function nextMode(chat: Chat) { const cycle: Mode[] = ["default", "acceptEdits", "plan", "auto"]; void setMode(chat, cycle[(cycle.indexOf(chat.mode) + 1) % cycle.length]) }
 export const modelOf = (chat: Chat) => state.models.find((m) => m.value === (chat.model || "default")) ?? state.models.find((m) => m.resolvedModel === chat.model)
 export const modelLabel = (chat: Chat) => { const m = modelOf(chat); return m?.resolvedModel ? modelName(m.resolvedModel) : m?.displayName ?? (chat.model ? modelName(chat.model) : "Default model") }
-export async function setModel(chat: Chat, value: string) {
-  chat.model = value === "default" ? "" : value
+const creditsOn = () => state.usage?.rate_limits?.extra_usage?.is_enabled === true
+export const modelRows = () => modelMenu(state.models, state.cli?.plan, creditsOn())
+/** A model that your plan does not include runs only after you agreed to pay for it, because Claude Code itself does not ask here. */
+function fits(model: string) {
+  if (!model) return true
+  const credits = creditsFor(state.models.find((m) => m.value === model)?.resolvedModel ?? model, state.cli?.plan)
+  return !credits || (state.settings.useCredits && (credits === "maybe" || !state.usage || creditsOn()))
+}
+function fitModels() {
+  const wrong = [state.settings, ...state.chats].filter((x) => !fits(x.model)), name = wrong[0] && modelName(state.models.find((m) => m.value === wrong[0].model)?.resolvedModel ?? wrong[0].model)
+  if (!wrong.length) return
+  if (!fits(state.settings.model)) set({ model: "", effort: "" })
+  for (const chat of state.chats) if (!fits(chat.model)) { chat.model = chat.effort = ""; changed(chat); void pass(chat, { subtype: "set_model", model: null }) }
+  notify(`${name} is paid with usage credits on your plan, so ${modelLabel(state.focused!)} is used instead.`, "info")
+}
+export async function setModel(chat: Chat, row: ModelRow) {
+  if (row.credits && !state.settings.useCredits) {
+    const why = row.credits === "needed" ? "Your plan does not include this model, so every message with it is paid with usage credits." : "Depending on your seat, messages with this model are paid with usage credits."
+    if (!(await confirm({ title: `Use ${row.name} with usage credits?`, text: `${why} Claude Code does not ask again before it bills them.`, action: "Use credits" }))) return
+    set({ useCredits: true })
+  }
+  chat.model = row.value === "default" ? "" : row.value
   if (chat.effort && !modelOf(chat)?.supportedEffortLevels?.includes(chat.effort)) chat.effort = ""
   set({ model: chat.model, effort: chat.effort })
   changed(chat)

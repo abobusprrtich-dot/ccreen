@@ -40,6 +40,7 @@ function Menu({ anchor, side, items, title, width, close, first }: { anchor: DOM
     else if (e.key === "ArrowLeft" && !first) close(false)
     else if (e.key === "Escape") close(first)
     else if (e.key === "Tab") close(true)
+    else if (/^[1-9]$/.test(e.key) && items.some((x) => x !== "line" && x.hint === e.key)) all.find((b) => b.dataset.key === e.key)?.click()
     else if (e.key.length === 1 && e.key !== " ") all.find((b, i) => i > at && b.textContent?.trim().toLowerCase().startsWith(e.key.toLowerCase()))?.focus()
     else return
     e.preventDefault()
@@ -49,10 +50,10 @@ function Menu({ anchor, side, items, title, width, close, first }: { anchor: DOM
     <div ref={box} className="menu" role="menu" tabIndex={-1} style={{ width, visibility: "hidden" }} onKeyDown={keyDown}>
       {title && <div className="menu-title">{title}</div>}
       {items.map((item, i) => item === "line" ? <hr key={i} /> : (
-        <button key={i} type="button" role="menuitem" aria-haspopup={item.more ? "menu" : undefined} aria-current={item.on || undefined} disabled={item.disabled} className={item.danger ? "danger" : ""}
+        <button key={i} type="button" role="menuitem" data-key={item.hint} aria-haspopup={item.more ? "menu" : undefined} aria-current={item.on || undefined} disabled={item.disabled} className={item.danger ? "danger" : ""}
           onPointerEnter={(e) => { if (item.more) setSub({ item, anchor: e.currentTarget.getBoundingClientRect() }); else if (sub) setSub(null) }} onClick={(e) => pick(item, e.currentTarget)}>
-          {item.icon && <Icon name={item.icon} size={17} />}<span className="grow"><span>{item.label}</span>{item.note && <small>{item.note}</small>}</span>
-          {item.hint && <kbd>{keys(item.hint)}</kbd>}{item.on && <Icon name="Check" size={16} />}{item.more && <Icon name="ChevronRight" size={16} />}{item.out && <Icon name="ArrowUpRight" size={15} />}
+          {item.icon && <Icon name={item.icon} size={17} />}<span className="grow"><span>{item.label}</span>{item.badge && <em className="badge">{item.badge}</em>}{item.note && <small>{item.note}</small>}</span>
+          {item.value && <span className="dim">{item.value}</span>}{item.hint && !(item.on && /^\d$/.test(item.hint)) && <kbd>{keys(item.hint)}</kbd>}{item.on && <Icon name="Check" size={16} />}{item.more && <Icon name="ChevronRight" size={16} />}{item.out && <Icon name="ArrowUpRight" size={15} />}
         </button>
       ))}
     </div>

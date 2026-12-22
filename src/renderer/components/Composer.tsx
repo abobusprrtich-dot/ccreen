@@ -1,8 +1,9 @@
 import { type ClipboardEvent, type DragEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { baseName, isImage, shorten } from "../../shared/text.ts"
 import type { Json } from "../../shared/types.ts"
+import type { ModelRow } from "../../shared/models.ts"
 import {
-  attempt, changed, type Chat, efforts, failure, modelLabel, modelOf, modes, moveTo, newChat, nextMode, notify, openCard, openMenu, openPage, openTool, ownCommands, pickFolder, restart, sendNow, setEffort, setMode, setModel, state, stop, submit, trusted, useApp,
+  attempt, changed, type Chat, efforts, failure, type MenuItem, modelLabel, modelOf, modelRows, modes, moveTo, newChat, nextMode, notify, openCard, openMenu, openPage, openTool, ownCommands, pickFolder, restart, sendNow, setEffort, setMode, setModel, state, stop, submit, trusted, useApp,
   confirm, set, speak, toggleSpeech,
 } from "../app.ts"
 import { bridge, call } from "../bridge.ts"
@@ -176,8 +177,9 @@ export function Composer({ chat }: { chat: Chat }) {
   )
 }
 
-export const folderMenu = (chat: Chat) => {
+export const folderMenu = (chat: Chat): (MenuItem | "line")[] => {
   const recent = [...new Set((state.sessions ?? []).map((s) => s.cwd).filter((c) => c && c !== chat.cwd))].slice(0, 6)
+  if (!chat.cwd) return [...recent.map((folder) => ({ icon: "Folder", label: baseName(folder), note: folder, act: () => moveTo(folder) })), ...(recent.length ? ["line" as const] : []), { icon: "FolderOpen", label: "Open folder…", hint: "Ctrl+O", act: () => void pickFolder() }]
   return [
     { icon: "FolderOpen", label: bridge.platform === "darwin" ? "Show in Finder" : bridge.platform === "win32" ? "Show in Explorer" : "Show in file manager", act: () => void attempt(() => call("app:reveal", chat.cwd)) }, "line" as const,
     { icon: "Copy", label: "Copy path", act: () => void navigator.clipboard.writeText(chat.cwd) },
@@ -201,13 +203,18 @@ export const modeItems = (chat: Chat) => modes.map((m) => ({ icon: m.icon, label
 function Footer({ chat, home }: { chat: Chat; home: boolean }) {
   const mode = modes.find((m) => m.id === chat.mode)!, model = modelOf(chat), effort = efforts.find(([id]) => id === chat.effort)?.[1]
   const used = chat.context ? (chat.context.totalTokens / chat.context.maxTokens) * 100 : null
-  const modelMenu = (e: React.MouseEvent) => openMenu(e.currentTarget, [
-    ...(state.models.length ? state.models.map((m) => ({ label: m.displayName ?? m.value, note: m.description, on: m.value === (chat.model || "default"), act: () => void setModel(chat, m.value) })) : [{ label: state.cli?.signedIn ? "Reading models…" : "Sign in to see models", disabled: true }]),
-    ...(model?.supportedEffortLevels?.length ? ["line" as const, { icon: "Brain", label: "Effort", note: effort ?? "Chosen by the model", more: () => [["", "Chosen by the model"] as [string, string], ...efforts].filter(([id]) => !id || model.supportedEffortLevels.includes(id)).map(([id, name]) => ({ label: name, on: chat.effort === id, act: () => void setEffort(chat, id) })) }] : []),
-  ], { side: "above", width: 330 })
+  const modelItems = (rows: ModelRow[], numbered: boolean) => rows.map((r, i) => ({ label: r.name, badge: [r.standard && "Default", r.credits === "needed" ? "Uses credits" : r.credits && "May use credits"].filter(Boolean).join(", ") || undefined, hint: numbered && i < 9 ? String(i + 1) : undefined, on: r.id === (model?.resolvedModel ?? chat.model), act: () => void setModel(chat, r) }))
+  const modelMenu = (e: React.MouseEvent) => {
+    const { main, more } = modelRows()
+    openMenu(e.currentTarget, [
+      ...(main.length ? modelItems(main, true) : [{ label: state.cli?.signedIn ? "Reading models…" : "Sign in to see models", disabled: true }]),
+      ...(model?.supportedEffortLevels?.length ? ["line" as const, { label: "Effort", value: effort ?? "Automatic", more: () => [["", "Automatic"] as [string, string], ...efforts].filter(([id]) => !id || model.supportedEffortLevels.includes(id)).map(([id, name]) => ({ label: name, on: chat.effort === id, act: () => void setEffort(chat, id) })) }] : []),
+      ...(more.length ? ["line" as const, { label: "More models", more: () => modelItems(more, false) }] : []),
+    ], { side: "above", width: 300 })
+  }
   return (
     <div className="footer">
-      <button type="button" className="chip-button" title={[chat.cwd, ...chat.folders].join("\n")} aria-label={`Folder: ${baseName(chat.cwd)}`} onClick={(e) => openMenu(e.currentTarget, folderMenu(chat), { side: "above", width: 300 })}><Icon name="Folder" size={16} /><span>{baseName(chat.cwd)}{chat.folders.length > 0 && ` +${chat.folders.length}`}</span>{home && <Icon name="ChevronDown" size={14} />}</button>
+      <button type="button" className="chip-button" title={[chat.cwd, ...chat.folders].join("\n")} aria-label={chat.cwd ? `Folder: ${baseName(chat.cwd)}` : "Choose a folder"} onClick={(e) => openMenu(e.currentTarget, folderMenu(chat), { side: "above", width: 300 })}><Icon name="Folder" size={16} /><span>{baseName(chat.cwd) || "Choose a folder"}{chat.folders.length > 0 && ` +${chat.folders.length}`}</span>{home && <Icon name="ChevronDown" size={14} />}</button>
       <button type="button" className="chip-button" aria-label="Where the session runs" onClick={(e) => openMenu(e.currentTarget, [
         { icon: "Laptop", label: "This computer", note: "Works directly in the folder", on: !chat.worktree, disabled: !chat.empty, act: () => { chat.worktree = false; changed(chat) } },
         { icon: "GitBranch", label: "A separate worktree", note: "Works on its own branch in a copy of the repository", on: chat.worktree, disabled: !chat.empty, act: () => { chat.worktree = true; changed(chat) } },

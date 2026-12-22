@@ -63,8 +63,14 @@ export interface Settings {
   notify: boolean
   sound: boolean
   name: string
+  /** A small square picture as a data address, or nothing for the first letter of the name. */
+  picture: string
   model: string
   effort: string
+  /** You agreed that models outside your plan may use usage credits. */
+  useCredits: boolean
+  /** Let Claude Code run its own updater, as it does in a terminal. */
+  keepUpdated: boolean
   mode: Mode
   language: string
   outputStyle: string
@@ -89,7 +95,7 @@ export interface SavedPrompt { id: string; name: string; text: string }
 
 export const defaultSettings: Settings = {
   theme: "system", accent: "blue", readingFont: "serif", textSize: 16, wideColumn: false, view: "normal", sendWith: "enter", whileBusy: "queue",
-  followOutput: true, notify: true, sound: false, name: "", model: "", effort: "", mode: "default", language: "", outputStyle: "", voice: "", autoCompact: 0,
+  followOutput: true, notify: true, sound: false, name: "", picture: "", model: "", effort: "", useCredits: false, keepUpdated: true, mode: "default", language: "", outputStyle: "", voice: "", autoCompact: 0,
   memory: true, suggestions: true, visuals: true, folder: "", trusted: [], pinned: [], folded: [], railHidden: false, railWidth: 298, environment: true,
   paneWidth: 640, prompts: [],
 }
@@ -132,7 +138,9 @@ export interface Calls {
   "dialog:save": (name: string, content: string) => string | null
   "cli:status": () => CliStatus
   "cli:signOut": () => void
-  "cli:update": () => string
+  "cli:update": () => { version: string; updated: boolean; text: string }
+  /** Updates Claude Code if it is time and nobody turned that off. Null means that nothing was done. */
+  "cli:keep": () => { version: string; updated: boolean; text: string } | null
   "plugins:list": () => Plugin[]
   "plugins:change": (verb: "install" | "uninstall" | "enable" | "disable", id: string) => void
   "sessions:list": () => SessionInfo[]

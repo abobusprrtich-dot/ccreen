@@ -25,7 +25,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       # The checks drive the real CLI against a model that runs locally, so they need no account.
-      - run: npm install --global @anthropic-ai/claude-code@2.1.348
+      - run: npm install --global @anthropic-ai/claude-code@2.1.356
       - run: npm run build
       - if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum node test/app/run.mjs

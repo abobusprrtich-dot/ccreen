@@ -113,7 +113,11 @@ export default async function (launch) {
   // Plans
   await page.locator(".composer textarea").press("Shift+Tab"); await page.locator(".composer textarea").press("Shift+Tab")
   await until(() => window.app.current.mode === "plan")
-  await send(`use ExitPlanMode ${JSON.stringify({ plan: "# Plan\n\n1. Read the parser\n2. Change **one** thing\n\n| Step | Time |\n|---|---:|\n| Read | 5 |" })}`)
+  // Claude writes the plan to a file that the CLI names, and then asks. Newer versions refuse a plan that is not in the file.
+  await send("say planning"); await idle()
+  const planFile = requests().match(/[^\s"`']*plans[\\/]+[\w-]+\.md/)[0].replace(/\\+/g, process.platform === "win32" ? "\\" : "/")
+  const plan = async (text) => { fs.mkdirSync(path.dirname(planFile), { recursive: true }); fs.writeFileSync(planFile, text); await send("use ExitPlanMode {}") }
+  await plan("# Plan\n\n1. Read the parser\n2. Change **one** thing\n\n| Step | Time |\n|---|---:|\n| Read | 5 |")
   await page.locator(".plan-ask").waitFor()
   await t.shot("plan")
   check("a plan is formatted", (await page.locator(".plan-ask li").count()) === 2 && (await page.locator(".plan-ask td").count()) === 2)
@@ -121,7 +125,7 @@ export default async function (launch) {
   await page.getByRole("button", { name: "Send and keep planning" }).click()
   await idle()
   check("changes to a plan arrive", requests().includes("wants to keep planning and said: add a test"))
-  await send(`use ExitPlanMode ${JSON.stringify({ plan: "Do it" })}`)
+  await plan("Do it")
   await page.getByRole("button", { name: "Start and accept edits" }).click()
   await idle()
   check("starting a plan changes the mode", await until(() => window.app.current.mode === "acceptEdits"))

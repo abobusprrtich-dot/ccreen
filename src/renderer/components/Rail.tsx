@@ -2,9 +2,10 @@ import { type MouseEvent, useMemo, useState } from "react"
 import { baseName, samePath } from "../../shared/text.ts"
 import type { SessionInfo } from "../../shared/types.ts"
 import {
-  attempt, canGo, type Chat, forkChat, go, type MenuItem, newChat, notify, openCard, openMenu, openMenuAt, openPage, openPalette, openSession, openSettings, openTerminal, openTool, pickFolder, railVisible, renameChat, set, signOut, split, state, togglePane, toggleRail, trashChat, useApp,
+  attempt, canGo, type Chat, forkChat, go, type MenuItem, newChat, notify, openCard, openMenu, openMenuAt, openPage, openPalette, openSession, openSettings, openTerminal, openTool, pickFolder, railVisible, renameChat, set, signOut, split, state, togglePane, toggleRail, trashChat, updateCli, useApp,
 } from "../app.ts"
 import { bridge, call, keys, mac } from "../bridge.ts"
+import { Avatar } from "./Avatar.tsx"
 import { byKey, limits, planName, UsageCard } from "./Cards.tsx"
 import { IconButton } from "./basics.tsx"
 import { Icon } from "./Icon.tsx"
@@ -63,7 +64,7 @@ export function everySession(): SessionInfo[] {
 const accountMenu = (): (MenuItem | "line")[] => {
   const on = state.cli?.signedIn
   return [
-    { icon: "Settings", label: "Settings", hint: "Ctrl+,", act: () => openSettings() }, { icon: "Globe", label: "Language", act: () => openSettings("Your Claude") },
+    { icon: "Settings", label: "Settings", hint: "Ctrl+,", act: () => openSettings() }, { icon: "CircleUser", label: "Name and picture", act: () => openSettings("Account") }, { icon: "Globe", label: "Language", act: () => openSettings("Your Claude") },
     { icon: "CircleHelp", label: "Help", more: () => [{ icon: "BookText", label: "Claude Code documentation", out: true, act: web("https://code.claude.com/docs") }, { icon: "List", label: "Keyboard shortcuts", act: () => openSettings("Shortcuts") }, { icon: "Info", label: "About CCreen Code", act: () => openSettings("About") }] }, "line",
     { icon: "ListChecks", label: "Plans", out: true, act: web("https://claude.com/pricing") }, { icon: "KeyRound", label: "API keys", out: true, act: web("https://platform.claude.com/settings/keys") },
     ...(on ? ["line" as const, { icon: "LogOut", label: "Sign out", act: () => void signOut() }] : []),
@@ -72,7 +73,7 @@ const accountMenu = (): (MenuItem | "line")[] => {
 const mainMenu = (): (MenuItem | "line")[] => [
   { icon: "Plus", label: "New session", hint: "Ctrl+N", act: () => newChat(state.focused?.cwd ?? "") }, { icon: "FolderOpen", label: "Open folder…", hint: "Ctrl+O", act: () => void pickFolder() }, { icon: "Search", label: "Search", hint: "Ctrl+K", act: openPalette }, "line",
   { icon: "PanelLeft", label: "Sidebar", hint: "Ctrl+B", act: toggleRail }, { icon: "PanelRight", label: "Tools", hint: "Ctrl+J", act: togglePane }, { icon: "Columns2", label: "Split view", hint: "Ctrl+\\", act: () => split() }, "line",
-  { icon: "Settings", label: "Settings", hint: "Ctrl+,", act: () => openSettings() }, { icon: "RefreshCw", label: "Update Claude Code", act: () => { notify("Updating Claude Code…", "info"); void attempt(async () => notify((await call("cli:update")).split("\n").filter(Boolean).pop() ?? "Claude Code is up to date.", "info")) } }, { icon: "Info", label: "About CCreen Code", act: () => openSettings("About") },
+  { icon: "Settings", label: "Settings", hint: "Ctrl+,", act: () => openSettings() }, { icon: "RefreshCw", label: "Update Claude Code", act: () => void updateCli() }, { icon: "Info", label: "About CCreen Code", act: () => openSettings("About") },
 ]
 
 export const RailButtons = () => <>
@@ -102,7 +103,7 @@ export function Rail() {
         {groups.map(([cwd, list]) => <Group key={cwd} id={cwd} title={cwd ? baseName(cwd) : "Other"} folder={cwd || undefined} list={list} />)}
       </div>
       <footer>
-        <button type="button" className="account" aria-label="Account" onClick={(e) => openMenu(e.currentTarget, accountMenu(), { side: "above", width: 262, title: cli?.email })}><span className="avatar" aria-hidden="true">{cli?.signedIn ? (name || "C")[0].toUpperCase() : "?"}</span><span className="grow clip">{cli === null ? "Checking sign-in" : cli.signedIn ? name || "Signed in" : cli.path ? "Not signed in" : "Not installed"}{cli?.signedIn && plan && <em> · {plan}</em>}</span><Icon name="ChevronDown" size={15} /></button>
+        <button type="button" className="account" aria-label="Account" onClick={(e) => openMenu(e.currentTarget, accountMenu(), { side: "above", width: 262, title: cli?.email })}><Avatar /><span className="grow clip">{cli === null ? "Checking sign-in" : cli.signedIn ? name || "Signed in" : cli.path ? "Not signed in" : "Not installed"}{cli?.signedIn && plan && <em> · {plan}</em>}</span><Icon name="ChevronDown" size={15} /></button>
         {cli?.signedIn && !(byKey() && !used) && <button type="button" className="icon ring" title="Plan usage limits" aria-label={`Plan usage limits, ${used.toFixed(0)}% used`} onClick={(e) => openCard(e.currentTarget, <UsageCard />, "above", 340)}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" /><circle cx="9" cy="9" r="7.3" className={used >= 90 ? "bad" : used >= 75 ? "warn" : ""} pathLength={100} strokeDasharray={`${used} 100`} /></svg></button>}
       </footer>
       <div className="handle" onPointerDown={drag} />

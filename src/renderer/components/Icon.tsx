@@ -1,14 +1,14 @@
 import {
   Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, BarChart3, Bell, Blocks, BookText, Bot, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Clipboard, Clock, Code, Columns2, Copy, CornerDownLeft,
   Download, Ellipsis, ExternalLink, FileCode, FileDiff, FilePen, FileText, Folder, FolderInput, FolderOpen, FolderPlus, GitBranch, GitCommitHorizontal, GitFork, GitPullRequest, Globe, History, Image, Info, KeyRound, Laptop, Layers, Library, Lightbulb, Link, List, ListChecks,
-  LogOut, Map, Menu, MessageCircle, MessagesSquare, Mic, Minus, Monitor, Moon, Palette, PanelLeft, PanelRight, Paperclip, Pencil, Pin, PinOff, Play, Plug, Plus, RefreshCw, RotateCcw, Save, Search, Send, Settings, Share, Shield, ShieldCheck, ShieldOff, Sparkles, Square,
+  CircleUser, LogOut, Map, Menu, MessageCircle, MessagesSquare, Mic, Minus, Monitor, Moon, Palette, PanelLeft, PanelRight, Paperclip, Pencil, Pin, PinOff, Play, Plug, Plus, RefreshCw, RotateCcw, Save, Search, Send, Settings, Share, Shield, ShieldCheck, ShieldOff, Sparkles, Square,
   SquareTerminal, Sun, Table, TextQuote, Trash2, TriangleAlert, Undo2, User, Wrench, X, type LucideProps,
 } from "lucide-react"
 
 const icons = {
   Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, AudioLines, BarChart3, Bell, Blocks, BookText, Bot, Brain, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp, Clipboard, Clock, Code, Columns2, Copy, CornerDownLeft,
   Download, Ellipsis, ExternalLink, FileCode, FileDiff, FilePen, FileText, Folder, FolderInput, FolderOpen, FolderPlus, GitBranch, GitCommitHorizontal, GitFork, GitPullRequest, Globe, History, Image, Info, KeyRound, Laptop, Layers, Library, Lightbulb, Link, List, ListChecks,
-  LogOut, Map, Menu, MessageCircle, MessagesSquare, Mic, Minus, Monitor, Moon, Palette, PanelLeft, PanelRight, Paperclip, Pencil, Pin, PinOff, Play, Plug, Plus, RefreshCw, RotateCcw, Save, Search, Send, Settings, Share, Shield, ShieldCheck, ShieldOff, Sparkles, Square,
+  CircleUser, LogOut, Map, Menu, MessageCircle, MessagesSquare, Mic, Minus, Monitor, Moon, Palette, PanelLeft, PanelRight, Paperclip, Pencil, Pin, PinOff, Play, Plug, Plus, RefreshCw, RotateCcw, Save, Search, Send, Settings, Share, Shield, ShieldCheck, ShieldOff, Sparkles, Square,
   SquareTerminal, Sun, Table, TextQuote, Trash2, TriangleAlert, Undo2, User, Wrench, X,
 }
 export type IconName = keyof typeof icons

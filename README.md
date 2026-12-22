@@ -66,6 +66,8 @@ CCreen Code has no login of its own. Claude Code does that: run `claude auth log
 ## Privacy and safety
 
 - The app collects nothing. It talks to the CLI on your computer and to nobody else.
+- Claude Code updates itself in a terminal, but not while an app runs it. So CCreen Code starts the CLI's own updater in the background, at most twice a day. You can turn that off under **Settings › General**.
+- A model that your plan does not include is hidden, or asks you before it uses usage credits.
 - Sessions stay where Claude Code keeps them. The app adds only its own settings file and a cache of totals.
 - Pictures from the web in an answer are not loaded, because that would tell their server that you read it.
 - A folder is used only after you trust it. Skipping permissions is a choice for one session and is never remembered.
@@ -100,7 +102,7 @@ npm start
 ## Good to know
 
 - 0.1.0 is the first version. Its checks run against a stand-in for the model, not against every kind of account. If something behaves differently for you, please [open an issue](https://github.com/abobusprrtich-dot/ccreen/issues/new/choose).
-- The app works with the `stream-json` interface of the CLI. Parts of it are not documented and can change with an update. The checks run against version 2.1.348.
+- The app works with the `stream-json` interface of the CLI. Parts of it are not documented and can change with an update. The checks run against version 2.1.356.
 - Some commands need a full terminal, for example `/design-login`. Open the session menu and choose **Continue in a terminal**.
 - Dictation is left to your operating system: <kbd>Win</kbd> + <kbd>H</kbd> on Windows, or the dictation key on a Mac.
 
