@@ -24,6 +24,7 @@ mac:
   hardenedRuntime: false
   extendInfo: { NSMicrophoneUsageDescription: "Only when you dictate into a message." }
 linux:
+  executableName: ccreen
   category: Development
   maintainer: CCreen Code contributors
   synopsis: A desktop window for the Claude Code CLI
