@@ -37,6 +37,8 @@ export async function launch(name, { settings = {}, sessions = [], signedIn = tr
   page.on("console", (m) => { if (m.type() === "error" && !/example\.com/.test(m.text())) problems.push(m.text()) })
   await page.waitForSelector(".composer textarea, .setup")
   const checks = []
+  /** State changes first and is drawn with the next frame. Checks look at the screen, so they wait for that. */
+  const drawn = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))
   return {
     app, page, dirs, problems, checks,
     check(what, ok, more = "") { checks.push({ what, ok: Boolean(ok) }); if (!ok) console.log(`  FAIL ${name}: ${what}${more ? `   [${String(more).slice(0, 600)}]` : ""}`) },
@@ -44,11 +46,11 @@ export async function launch(name, { settings = {}, sessions = [], signedIn = tr
     async shot(file, options = {}) { const take = () => page.screenshot({ path: path.join(dirs.shots, `${file}.png`), animations: "disabled", ...options }); await take().catch(() => page.waitForTimeout(500).then(take)).catch((e) => console.log(`  no picture of ${name}/${file}: ${e.message.split("\n")[0]}`)) },
     /** What the app was doing when a group had to stop. */
     async explain() { await this.shot("stopped"); console.log("  state:", await page.evaluate(() => { const c = window.app.current; return JSON.stringify({ busy: c.busy, activity: c.activity, asks: c.asks.map((a) => a.kind), queue: c.queue?.length, draft: c.draft, notices: window.app.notices.map((n) => n.text), last: c.items.slice(-3).map((i) => JSON.stringify(i).slice(0, 200)) }) }).catch((e) => e.message)) },
-    async send(text) { await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))); const box = page.locator(".composer textarea").first(); await box.fill(text); await box.press("Enter") },
+    async send(text) { await drawn(); const box = page.locator(".composer textarea").first(); await box.fill(text); await box.press("Enter") },
     /** Written for Windows and Linux. A Mac uses Command instead of Control. */
     press: (keys) => page.keyboard.press(process.platform === "darwin" ? keys.replace("Control", "Meta") : keys),
-    idle: () => page.waitForFunction(() => !window.app.focused.busy, null, { timeout: 25000 }),
-    until: (test, arg, timeout = 15000) => page.waitForFunction(test, arg, { timeout }).then(() => true, () => false),
+    idle: () => page.waitForFunction(() => !window.app.focused.busy, null, { timeout: 25000 }).then(drawn),
+    until: (test, arg, timeout = 15000) => page.waitForFunction(test, arg, { timeout }).then(drawn).catch(() => false),
     async close() { await app.close().catch(() => {}); mock.kill(); if (problems.length) { checks.push({ what: "no errors in the console", ok: false }); console.log(`  FAIL ${name}: errors in the console\n${[...new Set(problems)].slice(0, 6).join("\n")}`) } else checks.push({ what: "no errors in the console", ok: true }) },
   }
 }
