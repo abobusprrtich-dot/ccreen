@@ -104,6 +104,18 @@ npm start
 - Some commands need a full terminal, for example `/design-login`. Open the session menu and choose **Continue in a terminal**.
 - Dictation is left to your operating system: <kbd>Win</kbd> + <kbd>H</kbd> on Windows, or the dictation key on a Mac.
 
+## Built with
+
+| Tool | What it does here |
+| :-- | :-- |
+| [Claude Code](https://code.claude.com/docs/en/overview) | Helped to write the code, and is the CLI that the app runs |
+| [Electron](https://www.electronjs.org), [React](https://react.dev), [TypeScript](https://www.typescriptlang.org) | The window and everything in it |
+| [xterm.js](https://xtermjs.org), [node-pty](https://github.com/microsoft/node-pty) | The terminal |
+| [Marked](https://marked.js.org), [highlight.js](https://highlightjs.org), [KaTeX](https://katex.org), [Mermaid](https://mermaid.js.org) | Text, code, formulas and diagrams in answers |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | Keeps answers from running anything |
+| [Lucide](https://lucide.dev) | Icons |
+| [esbuild](https://esbuild.github.io), [electron-builder](https://www.electron.build), [Playwright](https://playwright.dev) | Building, packaging and testing |
+
 ## License
 
 [MIT](LICENSE). Claude and Claude Code are trademarks of Anthropic, PBC. This project uses the names only to say what it works with. Claude Code itself is not part of this repository or of its packages, and has its own terms.
