@@ -100,10 +100,13 @@ export function readRules(cwd: string): Record<RuleScope, Rules> {
   return { user: read("user"), project: read("project"), local: read("local") }
 }
 
-export function writeRules(cwd: string, scope: RuleScope, rules: Rules) {
+/** Changes one rule and leaves the rest of the file alone, because the CLI writes to it too. */
+export function changeRule(cwd: string, scope: RuleScope, kind: RuleKind, rule: string, add: boolean) {
+  if (!kinds.includes(kind)) throw new Error("Not a kind of rule.")
   const file = rulesFile(cwd, scope), settings = readSettings(file)
-  settings.permissions = { ...settings.permissions }
-  for (const kind of kinds) rules[kind].length ? (settings.permissions[kind] = rules[kind]) : delete settings.permissions[kind]
+  const list: unknown[] = Array.isArray(settings.permissions?.[kind]) ? settings.permissions[kind].filter((x: unknown) => x !== rule) : []
+  settings.permissions = { ...settings.permissions, [kind]: add ? [...list, rule] : list }
+  if (!settings.permissions[kind].length) delete settings.permissions[kind]
   if (!Object.keys(settings.permissions).length) delete settings.permissions
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file + ".tmp", JSON.stringify(settings, null, 2) + "\n")

@@ -72,6 +72,8 @@ export const state = {
   limits: {} as Record<string, { used: number; resets: number | null }>,
   tick: 0,
   speaking: false,
+  /** In a narrow window the sidebar lies over the session, and only while you use it. */
+  railOpen: false,
 }
 type State = typeof state
 
@@ -146,6 +148,12 @@ export function applyLook() {
   void call("app:theme", { dark: isDark(), bar: css.getPropertyValue(state.modal ? "--bar-dim" : state.pane ? "--page" : "--page").trim(), symbol: css.getPropertyValue("--ink").trim() })
 }
 darkness.addEventListener("change", () => { applyLook(); changed() })
+
+/** A session needs about 400 pixels. When the sidebar and the tools leave less than that, the sidebar steps aside. */
+const narrow = () => innerWidth <= 860 || innerWidth - state.settings.railWidth < (state.pane ? 740 : state.second ? 800 : 0)
+addEventListener("resize", () => { if (state.railOpen) state.railOpen = false; changed() })
+export const railVisible = () => (narrow() ? state.railOpen : !state.settings.railHidden)
+export function toggleRail() { if (narrow()) { state.railOpen = !state.railOpen; changed() } else set({ railHidden: !state.settings.railHidden }) }
 
 // ---- Start ----
 export async function boot() {
@@ -233,6 +241,7 @@ export function show(chat: Chat, walking = false) {
   const old = state.current
   state.page = null
   state.layer = null
+  state.railOpen = false
   if (state.modal) closeModal()
   if (state.second === chat) state.second = old && old !== chat ? old : null
   state.current = state.focused = chat
@@ -596,7 +605,7 @@ export async function sideQuestion(chat: Chat, ask: string) {
 }
 
 // ---- Pages, dialogs and tools ----
-export function openPage(page: PageName) { state.page = state.page === page ? null : page; state.layer = null; closeModal(); changed() }
+export function openPage(page: PageName) { state.page = state.page === page ? null : page; state.layer = null; state.railOpen = false; closeModal(); changed() }
 export function openSettings(section = "General") { state.modal = { kind: "settings", section }; state.layer = null; applyLook(); changed() }
 export function openPalette() { state.modal = { kind: "palette" }; state.layer = null; applyLook(); changed() }
 export function closeModal() { if (!state.modal) return; state.modal = null; applyLook(); changed(); focusComposer() }
@@ -659,7 +668,7 @@ export const editFile = (title: string, path: string, hint = "") => openTab({ ki
 
 export const commandNames: Record<string, () => void> = {
   new: () => newChat(state.focused?.cwd ?? ""), folder: () => void pickFolder(), search: () => (state.modal?.kind === "palette" ? closeModal() : openPalette()), settings: () => (state.modal?.kind === "settings" ? closeModal() : openSettings()),
-  rail: () => set({ railHidden: !state.settings.railHidden }), tools: togglePane, split: () => split(),
+  rail: toggleRail, tools: togglePane, split: () => split(),
 }
 // ---- Reading aloud, with the voices of the operating system ----
 export const spoken = (text: string) => text.replace(/```[\s\S]*?(```|$)|https?:\/\/\S+/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*`>|_~]/g, " ").replace(/\s+/g, " ").trim()

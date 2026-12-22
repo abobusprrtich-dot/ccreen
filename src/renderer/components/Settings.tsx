@@ -25,13 +25,14 @@ function RuleList() {
   const cwd = state.focused!.cwd
   const [scope, setScope] = useState<RuleScope>("user"), [all, setAll] = useState<Record<RuleScope, Rules> | null>(null), [text, setText] = useState<Record<string, string>>({})
   const read = () => call("rules:read", cwd).then(setAll).catch(failure)
-  useEffect(() => { void read() }, [cwd])
+  // The CLI and your editor can change the same files while this is open.
+  useEffect(() => { void read(); const again = setInterval(() => void call("rules:read", cwd).then(setAll).catch(() => {}), 1500); return () => clearInterval(again) }, [cwd])
   if (!all) return null
-  const save = async (kind: RuleKind, list: string[]) => { const next = { ...all[scope], [kind]: list }; setAll({ ...all, [scope]: next }); if ((await attempt(async () => { await call("rules:write", cwd, scope, next); return true })) === undefined) void read() }
-  const add = (kind: RuleKind) => { const rule = (text[kind] ?? "").trim(); if (!rule) return; if (!parseRule(rule)) return notify("Write a tool name, with details in brackets if needed: Bash(npm test *)"); if (!all[scope][kind].includes(rule)) void save(kind, [...all[scope][kind], rule]); setText({ ...text, [kind]: "" }) }
+  const change = async (kind: RuleKind, rule: string, add: boolean) => { await attempt(() => call("rules:change", cwd, scope, kind, rule, add)); await read() }
+  const add = (kind: RuleKind) => { const rule = (text[kind] ?? "").trim(); if (!rule) return; if (!parseRule(rule)) return notify("Write a tool name, with details in brackets if needed: Bash(npm test *)"); if (!all[scope][kind].includes(rule)) void change(kind, rule, true); setText({ ...text, [kind]: "" }) }
   return <>
     <div className="set-row"><div><b>Rules for</b><p>{scope === "user" ? "Every folder on this computer" : scope === "local" ? `${baseName(cwd)}, only for you` : `${baseName(cwd)}, for everyone who uses the repository`}</p></div><Segments label="Rules for" value={scope} change={setScope} options={[["user", "All folders"], ["local", "This folder"], ["project", "Shared"]]} /></div>
-    {kinds.map(([kind, name, note]) => <section key={kind} className="rule-kind"><h4>{name} <span className="dim">{note}</span></h4><ul>{all[scope][kind].map((rule) => <li key={rule}><code>{rule}</code><IconButton icon="X" label={`Remove ${rule}`} size={13} className="small" onClick={() => void save(kind, all[scope][kind].filter((x) => x !== rule))} /></li>)}</ul>
+    {kinds.map(([kind, name, note]) => <section key={kind} className="rule-kind"><h4>{name} <span className="dim">{note}</span></h4><ul>{all[scope][kind].map((rule) => <li key={rule}><code>{rule}</code><IconButton icon="X" label={`Remove ${rule}`} size={13} className="small" onClick={() => void change(kind, rule, false)} /></li>)}</ul>
       <form onSubmit={(e) => { e.preventDefault(); add(kind) }}><input value={text[kind] ?? ""} spellCheck={false} placeholder={kind === "allow" ? "Bash(npm test *)" : kind === "ask" ? "Bash(git push *)" : "Read(./.env)"} aria-label={`New rule: ${name}`} onChange={(e) => setText({ ...text, [kind]: e.target.value })} /><Button type="submit" disabled={!(text[kind] ?? "").trim()}>Add</Button></form></section>)}
   </>
 }

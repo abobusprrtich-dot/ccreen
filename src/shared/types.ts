@@ -157,7 +157,7 @@ export interface Calls {
   "files:resolve": (cwd: string, target: string) => { path: string; folder: boolean; inside: boolean } | null
   "files:notes": (cwd: string) => { folder: string; files: { name: string; path: string; at: number }[]; instructions: string | null }
   "rules:read": (cwd: string) => Record<RuleScope, Rules>
-  "rules:write": (cwd: string, scope: RuleScope, rules: Rules) => void
+  "rules:change": (cwd: string, scope: RuleScope, kind: RuleKind, rule: string, add: boolean) => void
   "visual:put": (html: string) => string
   "terminal:open": (cwd: string, columns: number, rows: number) => string
   "terminal:write": (id: string, data: string) => void

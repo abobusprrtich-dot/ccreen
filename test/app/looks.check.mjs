@@ -41,7 +41,7 @@ export default async function (launch) {
   check("a drawing is as tall as its content", await page.evaluate(() => { const h = document.querySelector(".drawing iframe").offsetHeight; return h > 80 && h < 260 }))
   await page.locator(".steps-head button").first().click()
   check("steps unfold", (await page.locator(".step").count()) >= 2)
-  await page.locator(".peeks span").first().hover()
+  await page.locator(".peeks span").first().hover(); await page.locator(".peek").waitFor()
   check("a picture grows without covering the small one", await page.evaluate(() => { const a = document.querySelector(".peek").getBoundingClientRect(), b = document.querySelector(".peeks .thumb").getBoundingClientRect(); return a.bottom <= b.top || a.top >= b.bottom }))
   await page.mouse.move(700, 60)
 
@@ -68,7 +68,8 @@ export default async function (launch) {
 
   // Menus and cards
   const pop = async (name, open) => { await open(); await page.locator(".menu").first().waitFor(); await page.waitForTimeout(60); await t.shot(name); const inside = await page.evaluate(() => [...document.querySelectorAll(".menu")].every((m) => { const r = m.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight })); check(`menu ${name} stays inside the window`, inside); await page.keyboard.press("Escape"); await until(() => !document.querySelector(".menu")) }
-  await pop("menu-account", () => page.getByRole("button", { name: "Account" }).click()); await pop("menu-main", () => page.getByRole("button", { name: "Menu", exact: true }).click()); await pop("menu-model", () => page.locator(".chip-button.model").click()); await pop("menu-mode", () => page.locator(".chip-button.mode").click()); await pop("menu-session", () => page.locator(".head").getByRole("button", { name: "Session options" }).click()); await pop("menu-plus", () => page.getByRole("button", { name: "Add", exact: true }).click())
+  await pop("menu-account", () => page.getByRole("button", { name: "Account" }).click()); if (process.platform !== "darwin") await pop("menu-main", () => page.getByRole("button", { name: "Menu", exact: true }).click()); // a Mac has it in the menu bar
+  await pop("menu-model", () => page.locator(".chip-button.model").click()); await pop("menu-mode", () => page.locator(".chip-button.mode").click()); await pop("menu-session", () => page.locator(".head").getByRole("button", { name: "Session options" }).click()); await pop("menu-plus", () => page.getByRole("button", { name: "Add", exact: true }).click())
   await page.evaluate(() => { window.app.current.context = { totalTokens: 872900, maxTokens: 1e6, autoWindow: 1e6, autoCompactThreshold: 967000, categories: [["Messages", 790300, "used"], ["MCP tools", 27100, "used"], ["System tools", 19900, "used"], ["System prompt", 18700, "used"], ["Skills", 9900, "used"], ["Autocompact buffer", 33000, "buffer"], ["Free space", 93200, "free"], ["MCP tools (deferred)", 573500, "deferred"]].map(([name, tokens, kind]) => ({ name, tokens, kind })), skills: { skillFrontmatter: [{ name: "pdf", tokens: 80 }] }, mcpTools: [{ name: "look", tokens: 900, isLoaded: true }] }; window.app.usage = { rate_limits: { five_hour: { utilization: 61, resets_at: new Date(Date.now() + 78e5).toISOString() }, seven_day: { utilization: 24, resets_at: null } } }; window.app.cli = { ...window.app.cli, method: "claude.ai", plan: "pro", email: "sam@example.com" } })
   await page.locator(".composer textarea").fill("x"); await page.locator(".composer textarea").fill("")
   await pop("menu-context", () => page.locator(".meter").click()); await pop("menu-usage", () => page.locator(".icon.ring").click())
@@ -98,6 +99,11 @@ export default async function (launch) {
   await page.locator(".session", { hasText: "Release notes" }).click({ button: "right" }); await page.getByRole("menuitem", { name: "Open beside" }).click(); await until(() => document.querySelectorAll(".session-view").length === 2); await page.waitForTimeout(150); await t.shot("split")
   check("two sessions fit side by side", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll(".composer").length === 2))
   await t.press("Control+Backslash")
+
+  // On a small screen the session keeps enough room next to the tools
+  await t.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1024, 720)); await until(() => innerWidth <= 1024); await t.press("Control+j"); await page.locator(".pane").waitFor(); await page.waitForTimeout(150); await t.shot("laptop")
+  check("a session keeps its room on a small screen", await page.evaluate(() => document.querySelector(".session-view").offsetWidth >= 395 && document.querySelector(".pane").offsetWidth >= 320 && document.documentElement.scrollWidth <= innerWidth), await page.evaluate(() => [innerWidth, document.querySelector(".session-view").offsetWidth, document.querySelector(".pane").offsetWidth].join()))
+  await t.press("Control+j")
 
   // Every button has a name, and text is readable
   const nameless = await page.evaluate(() => [...document.querySelectorAll("button")].filter((b) => !(b.ariaLabel || b.textContent.trim() || b.title)).map((b) => b.outerHTML.slice(0, 200)).join())

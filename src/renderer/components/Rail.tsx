@@ -2,7 +2,7 @@ import { type MouseEvent, useMemo, useState } from "react"
 import { baseName, samePath } from "../../shared/text.ts"
 import type { SessionInfo } from "../../shared/types.ts"
 import {
-  attempt, canGo, type Chat, forkChat, go, type MenuItem, newChat, notify, openCard, openMenu, openMenuAt, openPage, openPalette, openSession, openSettings, openTerminal, openTool, pickFolder, renameChat, set, signOut, split, state, togglePane, trashChat, useApp,
+  attempt, canGo, type Chat, forkChat, go, type MenuItem, newChat, notify, openCard, openMenu, openMenuAt, openPage, openPalette, openSession, openSettings, openTerminal, openTool, pickFolder, railVisible, renameChat, set, signOut, split, state, togglePane, toggleRail, trashChat, useApp,
 } from "../app.ts"
 import { bridge, call, keys, mac } from "../bridge.ts"
 import { byKey, limits, planName, UsageCard } from "./Cards.tsx"
@@ -71,13 +71,13 @@ const accountMenu = (): (MenuItem | "line")[] => {
 }
 const mainMenu = (): (MenuItem | "line")[] => [
   { icon: "Plus", label: "New session", hint: "Ctrl+N", act: () => newChat(state.focused?.cwd ?? "") }, { icon: "FolderOpen", label: "Open folder…", hint: "Ctrl+O", act: () => void pickFolder() }, { icon: "Search", label: "Search", hint: "Ctrl+K", act: openPalette }, "line",
-  { icon: "PanelLeft", label: "Sidebar", hint: "Ctrl+B", act: () => set({ railHidden: !state.settings.railHidden }) }, { icon: "PanelRight", label: "Tools", hint: "Ctrl+J", act: togglePane }, { icon: "Columns2", label: "Split view", hint: "Ctrl+\\", act: () => split() }, "line",
+  { icon: "PanelLeft", label: "Sidebar", hint: "Ctrl+B", act: toggleRail }, { icon: "PanelRight", label: "Tools", hint: "Ctrl+J", act: togglePane }, { icon: "Columns2", label: "Split view", hint: "Ctrl+\\", act: () => split() }, "line",
   { icon: "Settings", label: "Settings", hint: "Ctrl+,", act: () => openSettings() }, { icon: "RefreshCw", label: "Update Claude Code", act: () => { notify("Updating Claude Code…", "info"); void attempt(async () => notify((await call("cli:update")).split("\n").filter(Boolean).pop() ?? "Claude Code is up to date.", "info")) } }, { icon: "Info", label: "About CCreen Code", act: () => openSettings("About") },
 ]
 
 export const RailButtons = () => <>
   {!mac && <IconButton icon="Menu" label="Menu" onClick={(e) => openMenu(e.currentTarget, mainMenu(), { width: 268 })} />}
-  <IconButton icon="PanelLeft" label={state.settings.railHidden ? "Show sidebar" : "Hide sidebar"} hint="Ctrl+B" onClick={() => set({ railHidden: !state.settings.railHidden })} />
+  <IconButton icon="PanelLeft" label={railVisible() ? "Hide sidebar" : "Show sidebar"} hint="Ctrl+B" onClick={toggleRail} />
   <IconButton icon="ChevronLeft" label="Back" hint="Alt+Left" disabled={!canGo(-1)} onClick={() => go(-1)} /><IconButton icon="ChevronRight" label="Forward" hint="Alt+Right" disabled={!canGo(1)} onClick={() => go(1)} />
 </>
 

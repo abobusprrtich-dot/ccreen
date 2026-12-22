@@ -28,5 +28,8 @@ export default async function (launch) {
   await page.getByRole("button", { name: "Trust and continue" }).click()
   check("with trust it works", await until(() => window.app.current.lastAnswer === "hi"))
   await fresh.shot("small")
+  check("a narrow window belongs to the session", await page.evaluate(() => !document.querySelector(".rail") && document.elementFromPoint(20, 300).closest(".session-view") !== null))
+  await page.getByRole("button", { name: "Show sidebar" }).click(); await page.locator(".rail").waitFor(); await fresh.shot("small-rail"); await page.mouse.click(700, 300)
+  check("the sidebar comes over it and goes again", await until(() => !document.querySelector(".rail")))
   check("nothing is wider than a small window", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }

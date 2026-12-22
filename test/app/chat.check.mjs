@@ -66,7 +66,7 @@ export default async function (launch) {
   const bubble = page.locator(".item.is-prompt").nth(1)
   await bubble.hover()
   await bubble.getByRole("button", { name: "Edit and continue from here" }).click()
-  await until(() => window.app.current.fork)
+  await until(() => window.app.current.fork && document.querySelector(".composer textarea")?.value.includes("second.txt"))
   await page.locator(".composer textarea").fill("say from the past")
   await page.locator(".composer textarea").press("Enter")
   await idle()

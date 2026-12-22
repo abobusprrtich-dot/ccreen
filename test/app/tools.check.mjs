@@ -44,7 +44,7 @@ export default async function (launch) {
   check("a change from elsewhere is not overwritten", fs.readFileSync(path.join(dirs.work, "my notes.md"), "utf8") === "someone else\n" && (await page.locator(".notice.bad").innerText()).includes("changed by something else"))
   await page.getByRole("button", { name: "Close my notes.md" }).last().click(); await page.getByRole("alertdialog").waitFor()
   check("unsaved text is not lost by accident", (await page.getByRole("alertdialog").innerText()).includes("without saving"))
-  await page.getByRole("alertdialog").getByRole("button", { name: "Close" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Close" }).click(); await until(() => !document.querySelector(".dialog"))
 
   await t.press("Control+`")
   await until(() => document.querySelector(".xterm-rows")?.textContent.trim().length > 2, null, 20000)

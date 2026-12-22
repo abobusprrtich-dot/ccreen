@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react"
 import { baseName, folderOf, shorten } from "../../shared/text.ts"
 import type { Calls, Json, View } from "../../shared/types.ts"
 import {
-  attempt, changed, type Chat, checkCli, closeSplit, control, editFile, ensure, failure, forkChat, notify, openMenu, openPath, openTerminal, openTool, readServers, set, setRemote, setView, show, split, state, togglePane, toolClock, useApp, useChat,
+  attempt, changed, type Chat, checkCli, closeSplit, control, editFile, ensure, failure, forkChat, notify, openMenu, openPath, openTerminal, openTool, railVisible, readServers, set, setRemote, setView, show, split, state, togglePane, toolClock, useApp, useChat,
 } from "../app.ts"
 import { bridge, call } from "../bridge.ts"
 import { Asks } from "./Asks.tsx"
@@ -26,7 +26,7 @@ export function Header({ chat, finding }: { chat: Chat; finding: () => void }) {
   const save = (ext: string, content: string) => void attempt(async () => { const path = await call("dialog:save", `${name}.${ext}`, content); if (path) notify(`Saved ${baseName(path)}`, "info") })
   return (
     <header className={`head drag ${home ? "bare" : ""}`}>
-      {settings.railHidden && !second && <RailButtons />}
+      {!railVisible() && !second && <RailButtons />}
       <h1 className="clip" title={chat.title}>{home ? "New session" : chat.title}</h1>
       {!home && <IconButton icon="Ellipsis" label="Session options" size={17} onClick={(e) => openMenu(e.currentTarget, [
         { icon: "Search", label: "Find in session", hint: "Ctrl+F", act: finding }, { icon: "List", label: "Transcript view", more: viewItems }, "line",

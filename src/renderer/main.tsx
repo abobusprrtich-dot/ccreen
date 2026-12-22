@@ -1,7 +1,7 @@
 import "./main.css"
 import { Component, type ReactNode, useEffect } from "react"
 import { createRoot } from "react-dom/client"
-import { boot, closeLayer, closeModal, commandNames, changed, failure, go, openTool, set, state, stop, togglePane, type ToolKind, useApp } from "./app.ts"
+import { boot, closeLayer, closeModal, commandNames, changed, failure, go, openTool, railVisible, set, state, stop, togglePane, toggleRail, type ToolKind, useApp } from "./app.ts"
 import { mac } from "./bridge.ts"
 import { IconButton } from "./components/basics.tsx"
 import { Layers } from "./components/Layers.tsx"
@@ -26,7 +26,8 @@ const tools: Record<string, ToolKind> = { KeyD: "changes", KeyB: "browser", KeyF
 const inMenu = new Set(["N", "O", "K", ",", "B", "J", "\\"])
 
 function shortcuts(e: KeyboardEvent) {
-  const control = mac ? e.metaKey : e.ctrlKey, key = e.key.length === 1 ? e.key.toUpperCase() : e.key
+  // Command and ` switches windows on a Mac, so the terminal keeps Control there.
+  const control = mac ? e.metaKey || (e.ctrlKey && e.code === "Backquote") : e.ctrlKey, key = e.key.length === 1 ? e.key.toUpperCase() : e.key
   if (e.key === "Escape") {
     if (state.layer) closeLayer()
     else if (state.modal) closeModal()
@@ -57,10 +58,10 @@ function App() {
   if (!ready || !current) return null
   const Page = page && pages[page], title = page && { projects: "Projects", library: "Your library", plugins: "Plugins", insights: "Insights", prompts: "Saved prompts" }[page]
   return (
-    <div className={`app ${pane ? "with-pane" : ""} ${settings.railHidden ? "no-rail" : ""}`}>
-      {!settings.railHidden && <Guard name="sidebar"><Rail /></Guard>}
+    <div className={`app ${state.railOpen ? "rail-over" : ""} ${pane ? "with-pane" : ""} ${railVisible() ? "" : "no-rail"}`}>
+      {railVisible() && <Guard name="sidebar">{state.railOpen && <div className="rail-shade" onClick={toggleRail} />}<Rail /></Guard>}
       <main>
-        {Page ? <section className="session-view"><header className="head drag">{settings.railHidden && <RailButtons />}<h1 className="dim">{title}</h1><span className="grow" />{!pane && <IconButton icon="PanelRight" label="Tools" hint="Ctrl+J" onClick={togglePane} />}</header><Guard name="page" key={page}><Page /></Guard></section>
+        {Page ? <section className="session-view"><header className="head drag">{!railVisible() && <RailButtons />}<h1 className="dim">{title}</h1><span className="grow" />{!pane && <IconButton icon="PanelRight" label="Tools" hint="Ctrl+J" onClick={togglePane} />}</header><Guard name="page" key={page}><Page /></Guard></section>
           : <><Guard name="session" key={current.key}><Session chat={current} /></Guard>{second && <Guard name="second session" key={second.key}><Session chat={second} /></Guard>}</>}
       </main>
       {pane && <Guard name="tools"><Pane chat={state.focused ?? current} /></Guard>}

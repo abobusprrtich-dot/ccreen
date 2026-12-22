@@ -149,7 +149,7 @@ const calls: { [K in keyof Calls]: (...args: Parameters<Calls[K]>) => ReturnType
   "files:resolve": files.resolveTarget,
   "files:notes": files.notes,
   "rules:read": files.readRules,
-  "rules:write": files.writeRules,
+  "rules:change": files.changeRule,
   "visual:put": (html) => { const id = randomUUID(); drawings.set(id, html); if (drawings.size > 200) drawings.delete(drawings.keys().next().value!); return `ccreen://visual/${id}` },
   "terminal:open": (cwd, columns, rows) => terminal.openTerminal(cwd, columns, rows, { data: (id, text) => tell("terminal:data", id, text), exit: (id) => tell("terminal:exit", id) }),
   "terminal:write": (id, data) => { terminal.writeTerminal(id, data) },
