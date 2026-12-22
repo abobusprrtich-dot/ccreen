@@ -40,9 +40,11 @@ export async function launch(name, { settings = {}, sessions = [], signedIn = tr
   return {
     app, page, dirs, problems, checks,
     check(what, ok, more = "") { checks.push({ what, ok: Boolean(ok) }); if (!ok) console.log(`  FAIL ${name}: ${what}${more ? `   [${String(more).slice(0, 600)}]` : ""}`) },
-    /** Take a picture without waiting for animations. */
-    shot: (file, options = {}) => page.screenshot({ path: path.join(dirs.shots, `${file}.png`), animations: "disabled", ...options }),
-    async send(text) { const box = page.locator(".composer textarea").first(); await box.fill(text); await box.press("Enter") },
+    /** Take a picture without waiting for animations. Pictures are for people, so a busy computer that cannot take one fails no check. */
+    async shot(file, options = {}) { const take = () => page.screenshot({ path: path.join(dirs.shots, `${file}.png`), animations: "disabled", ...options }); await take().catch(() => page.waitForTimeout(500).then(take)).catch((e) => console.log(`  no picture of ${name}/${file}: ${e.message.split("\n")[0]}`)) },
+    /** What the app was doing when a group had to stop. */
+    async explain() { await this.shot("stopped"); console.log("  state:", await page.evaluate(() => { const c = window.app.current; return JSON.stringify({ busy: c.busy, activity: c.activity, asks: c.asks.map((a) => a.kind), queue: c.queue?.length, draft: c.draft, notices: window.app.notices.map((n) => n.text), last: c.items.slice(-3).map((i) => JSON.stringify(i).slice(0, 200)) }) }).catch((e) => e.message)) },
+    async send(text) { await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))); const box = page.locator(".composer textarea").first(); await box.fill(text); await box.press("Enter") },
     /** Written for Windows and Linux. A Mac uses Command instead of Control. */
     press: (keys) => page.keyboard.press(process.platform === "darwin" ? keys.replace("Control", "Meta") : keys),
     idle: () => page.waitForFunction(() => !window.app.focused.busy, null, { timeout: 25000 }),

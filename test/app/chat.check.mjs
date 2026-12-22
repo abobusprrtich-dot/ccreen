@@ -94,5 +94,21 @@ export default async function (launch) {
   await page.getByLabel("Side question").press("Enter")
   check("the side chat answers without changing the session", (await until(() => window.app.current.aside[0]?.reply)) && !(await page.evaluate(() => window.app.current.items.some((x) => x.text?.includes("aside")))))
   await t.shot("side")
+  // ---- Writing ----
+  const box = page.locator(".composer textarea").first()
+  await t.press("Control+n"); await send("say again"); await idle()
+  // The same text once more, with Enter before the screen was drawn again
+  await box.focus()
+  await page.evaluate(() => { document.execCommand("insertText", false, "say again"); document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true })) })
+  check("a message is sent however fast Enter follows", await until(() => window.app.current.items.filter((i) => i.kind === "prompt").length === 2 && !window.app.current.busy))
+  const place = () => page.evaluate(() => { const el = document.activeElement; return `${el.value.slice(0, el.selectionStart)}|${el.value.slice(el.selectionStart)}` })
+  await box.fill("abcdef"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("Delete"); await page.waitForTimeout(60)
+  check("the cursor stays where you delete", (await place()) === "abc|ef", await place())
+  await box.fill("")
+  await t.press("Control+,"); await page.locator(".modal").getByRole("button", { name: "Account", exact: true }).click()
+  const name = page.getByLabel("Your name")
+  await name.fill("Sam"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.keyboard.type("xy"); await page.waitForTimeout(60)
+  check("and where you type in Settings", (await place()) === "Sxy|am", await place())
+  await page.keyboard.press("Escape")
   await t.close()
 }

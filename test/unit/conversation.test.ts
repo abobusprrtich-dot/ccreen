@@ -83,6 +83,14 @@ test("requests are waiting until they are answered", () => {
   assert.equal(c.activity, "Working…")
 })
 
+test("a request survives late news about the turn before it", () => {
+  const c = new Conversation("s"), state = (state: string) => c.apply({ type: "system", subtype: "session_state_changed", state }, true), result = () => c.apply({ type: "result", subtype: "success", result: "" }, true)
+  state("running"); c.asked("old", { subtype: "can_use_tool", tool_name: "Bash" }); result()
+  c.working(); c.asked("new", { subtype: "can_use_tool", tool_name: "Bash" }); state("idle")
+  assert.deepEqual(c.asks.map((a) => a.request), ["new"], "the old one is over, the new one waits")
+  c.ended()
+  assert.equal(c.waiting, false, "nothing waits once the process is gone")
+})
 test("changes of one file are merged", () => {
   const one = { path: "a", rows: ["+x"], plus: 1, minus: 0, created: true }
   assert.deepEqual(mergeChanges([one, { ...one, created: false }, { ...one, path: "b" }]).map((f) => [f.path, f.plus, f.created]), [["a", 2, true], ["b", 1, true]])

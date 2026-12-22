@@ -114,6 +114,8 @@ export function Composer({ chat }: { chat: Chat }) {
   const send = (now = false) => { past.current = -1; void submit(chat, now) }
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return
+    // Read the message itself. What was drawn last can be older than this key.
+    const text = chat.draft, filled = text.trim() !== "" || chat.pictures.length > 0
     if (hints.length) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return setAt((at + (e.key === "ArrowDown" ? 1 : -1) + hints.length) % hints.length) }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return setClosed(tokenKey) }

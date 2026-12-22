@@ -82,9 +82,11 @@ let version = 0, scheduled = false
 /** Tell the interface that something changed. Changes within one frame are drawn together. */
 export function changed(chat?: Chat) {
   if (chat) chat.version++
+  const flush = () => { scheduled = false; version++; for (const listener of [...listeners]) listener() }
+  // What you type is drawn at once. A frame later is too late: React would first put the old text back, and the cursor would jump to the end.
+  if (window.event?.type === "input") return flush()
   if (scheduled) return
   scheduled = true
-  const flush = () => { scheduled = false; version++; for (const listener of [...listeners]) listener() }
   // A hidden window gets no frames, but its state still has to be right.
   document.hidden ? setTimeout(flush, 30) : requestAnimationFrame(flush)
 }
@@ -184,7 +186,7 @@ export async function boot() {
     if (!chat) return
     const was = chat.busy
     chat.running = false
-    chat.idle()
+    chat.ended()
     if (was) say(chat, `Claude Code stopped before it finished.${reason ? ` ${shorten(reason, 300)}` : ""}`)
     settled(chat)
   })

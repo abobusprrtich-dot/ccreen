@@ -35,6 +35,9 @@ jobs:
       - if: runner.os == 'macOS'
         run: node test/app/run.mjs
         env: { CCREEN_APP: "${{ github.workspace }}/dist/mac-arm64/CCreen Code.app/Contents/MacOS/CCreen Code" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "screens-${{ matrix.system }}", path: test/app/.runs/*/shots, include-hidden-files: true, retention-days: 7, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "packages-${{ matrix.system }}", path: "dist/CCreen-Code-*", retention-days: 7, if-no-files-found: error }
 

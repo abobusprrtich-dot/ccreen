@@ -125,6 +125,7 @@ export class Conversation {
   items: Item[] = []
   activity = ""
   busy = false
+  private over: Ask[] = []
   stopping = false
   began: number | null = null
   mode: Mode = "default"
@@ -364,6 +365,7 @@ export class Conversation {
     if (!bad && !this.spoke && text) this.answer(text)
     else if (bad && !this.stopping && !this.spoke) this.problem = text ? shorten(text, 500) : "Claude Code stopped with an error."
     this.spoke = false
+    this.over = this.asks
     this.endTurn()
     if (!this.reportsState) this.idle()
   }
@@ -372,9 +374,13 @@ export class Conversation {
     this.endTurn()
     this.busy = this.stopping = false
     this.began = null
-    this.asks = []
+    // A request of the next turn can arrive before the news that this one has ended.
+    this.asks = this.asks.filter((ask) => !this.over.includes(ask))
+    this.over = []
     this.say("")
   }
+  /** The process has ended, so nothing waits for an answer any more. */
+  ended() { this.over = this.asks; this.idle() }
   endTurn() {
     this.settle()
     this.group = this.todo = null
