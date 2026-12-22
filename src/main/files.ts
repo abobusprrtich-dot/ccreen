@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { baseName, isImage, withoutLine } from "../shared/text.ts"
-import type { FolderEntry, OpenedFile, Rules, RuleKind, RuleScope } from "../shared/types.ts"
+import type { FolderEntry, OpenedFile, AllRules, Rules, RuleKind, RuleScope } from "../shared/types.ts"
 import { configFolder } from "./cli.ts"
 import { trackedFiles } from "./git.ts"
 
@@ -85,26 +85,50 @@ export function notes(cwd: string) {
 
 // ---- Permission rules, kept where the CLI looks for them ----
 const kinds: RuleKind[] = ["allow", "ask", "deny"]
-const rulesFile = (cwd: string, scope: RuleScope) => scope === "user" ? path.join(configFolder(), "settings.json") : path.join(cwd, ".claude", scope === "project" ? "settings.json" : "settings.local.json")
+/** On Windows the CLI keeps personal rules in the folder of the session. Elsewhere they belong to the whole repository, worktrees included, and it reads both places. */
+export function personalFolders(cwd: string, windows = process.platform === "win32"): string[] {
+  for (let at = cwd; !windows; at = path.dirname(at)) {
+    const mark = path.join(at, ".git")
+    if (fs.existsSync(mark)) return [...new Set([repositoryOf(at, mark), cwd])]
+    if (path.dirname(at) === at) break
+  }
+  return [cwd]
+}
+function repositoryOf(folder: string, mark: string) {
+  try {
+    if (fs.statSync(mark).isDirectory()) return folder
+    // A worktree has a file that leads to its repository.
+    const store = path.resolve(folder, fs.readFileSync(mark, "utf8").match(/^gitdir: (.+)/)![1].trim())
+    return path.dirname(path.resolve(store, fs.readFileSync(path.join(store, "commondir"), "utf8").trim()))
+  } catch { return folder }
+}
+const rulesFiles = (cwd: string, scope: RuleScope) => scope === "user" ? [path.join(configFolder(), "settings.json")] : scope === "project" ? [path.join(cwd, ".claude", "settings.json")] : personalFolders(cwd).map((folder) => path.join(folder, ".claude", "settings.local.json"))
 
 function readSettings(file: string): Record<string, any> {
   if (!fs.existsSync(file)) return {}
   try { return JSON.parse(fs.readFileSync(file, "utf8") || "{}") } catch { throw new Error(`${file} is not valid JSON. Correct it first, so nothing in it is lost.`) }
 }
 
-export function readRules(cwd: string): Record<RuleScope, Rules> {
+const rulesIn = (settings: Record<string, any>, kind: RuleKind): string[] => { const list = settings.permissions?.[kind]; return Array.isArray(list) ? list.filter((x: unknown) => typeof x === "string") : [] }
+
+export function readRules(cwd: string): AllRules {
   const read = (scope: RuleScope): Rules => {
-    const found = readSettings(rulesFile(cwd, scope)).permissions ?? {}
-    return Object.fromEntries(kinds.map((kind) => [kind, Array.isArray(found[kind]) ? found[kind].filter((x: unknown) => typeof x === "string") : []])) as Rules
+    const found = rulesFiles(cwd, scope).map(readSettings)
+    return Object.fromEntries(kinds.map((kind) => [kind, [...new Set(found.flatMap((settings) => rulesIn(settings, kind)))]])) as Rules
   }
-  return { user: read("user"), project: read("project"), local: read("local") }
+  return { user: read("user"), project: read("project"), local: read("local"), folder: personalFolders(cwd)[0] }
 }
 
 /** Changes one rule and leaves the rest of the file alone, because the CLI writes to it too. */
 export function changeRule(cwd: string, scope: RuleScope, kind: RuleKind, rule: string, add: boolean) {
   if (!kinds.includes(kind)) throw new Error("Not a kind of rule.")
-  const file = rulesFile(cwd, scope), settings = readSettings(file)
-  const list: unknown[] = Array.isArray(settings.permissions?.[kind]) ? settings.permissions[kind].filter((x: unknown) => x !== rule) : []
+  const files = rulesFiles(cwd, scope)
+  if (add) return writeRule(files[0], kind, rule, true)
+  for (const file of files) if (rulesIn(readSettings(file), kind).includes(rule)) writeRule(file, kind, rule, false)
+}
+
+function writeRule(file: string, kind: RuleKind, rule: string, add: boolean) {
+  const settings = readSettings(file), list = rulesIn(settings, kind).filter((x) => x !== rule)
   settings.permissions = { ...settings.permissions, [kind]: add ? [...list, rule] : list }
   if (!settings.permissions[kind].length) delete settings.permissions[kind]
   if (!Object.keys(settings.permissions).length) delete settings.permissions

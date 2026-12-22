@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { parseRule } from "../../shared/rules.ts"
 import { baseName } from "../../shared/text.ts"
-import type { RuleKind, Rules, RuleScope, Settings as All } from "../../shared/types.ts"
+import type { AllRules, RuleKind, RuleScope, Settings as All } from "../../shared/types.ts"
 import { applyFlags, attempt, changed, checkCli, closeModal, editFile, failure, modes, notify, openMenu, openPage, openTerminal, openTool, readUsage, restart, set, signOut, speak, state, tokens, useApp } from "../app.ts"
 import { bridge, call, keys } from "../bridge.ts"
 import { Button, Finder, IconButton, Segments, Switch } from "./basics.tsx"
@@ -23,7 +23,7 @@ function Pick({ label, value, options, change }: { label: string; value: string;
 const kinds: [RuleKind, string, string][] = [["allow", "Allowed", "Runs without asking"], ["ask", "Always asks", "Even when a wider rule allows it"], ["deny", "Never", "Refused without asking"]]
 function RuleList() {
   const cwd = state.focused!.cwd
-  const [scope, setScope] = useState<RuleScope>("user"), [all, setAll] = useState<Record<RuleScope, Rules> | null>(null), [text, setText] = useState<Record<string, string>>({})
+  const [scope, setScope] = useState<RuleScope>("user"), [all, setAll] = useState<AllRules | null>(null), [text, setText] = useState<Record<string, string>>({})
   const read = () => call("rules:read", cwd).then(setAll).catch(failure)
   // The CLI and your editor can change the same files while this is open.
   useEffect(() => { void read(); const again = setInterval(() => void call("rules:read", cwd).then(setAll).catch(() => {}), 1500); return () => clearInterval(again) }, [cwd])
@@ -31,8 +31,8 @@ function RuleList() {
   const change = async (kind: RuleKind, rule: string, add: boolean) => { await attempt(() => call("rules:change", cwd, scope, kind, rule, add)); await read() }
   const add = (kind: RuleKind) => { const rule = (text[kind] ?? "").trim(); if (!rule) return; if (!parseRule(rule)) return notify("Write a tool name, with details in brackets if needed: Bash(npm test *)"); if (!all[scope][kind].includes(rule)) void change(kind, rule, true); setText({ ...text, [kind]: "" }) }
   return <>
-    <div className="set-row"><div><b>Rules for</b><p>{scope === "user" ? "Every folder on this computer" : scope === "local" ? `${baseName(cwd)}, only for you` : `${baseName(cwd)}, for everyone who uses the repository`}</p></div><Segments label="Rules for" value={scope} change={setScope} options={[["user", "All folders"], ["local", "This folder"], ["project", "Shared"]]} /></div>
-    {kinds.map(([kind, name, note]) => <section key={kind} className="rule-kind"><h4>{name} <span className="dim">{note}</span></h4><ul>{all[scope][kind].map((rule) => <li key={rule}><code>{rule}</code><IconButton icon="X" label={`Remove ${rule}`} size={13} className="small" onClick={() => void change(kind, rule, false)} /></li>)}</ul>
+    <div className="set-row"><div><b>Rules for</b><p>{scope === "user" ? "Every folder on this computer" : scope === "local" ? `${baseName(all.folder)}, only for you` : `${baseName(cwd)}, for everyone who uses the repository`}</p></div><Segments label="Rules for" value={scope} change={setScope} options={[["user", "All folders"], ["local", "This folder"], ["project", "Shared"]]} /></div>
+    {kinds.map(([kind, name, note]) => <section key={kind} className="rule-kind"><h4>{name} <span className="dim">{scope === "project" && kind === "allow" ? "Runs without asking, once you have trusted this folder in Claude Code itself" : note}</span></h4><ul>{all[scope][kind].map((rule) => <li key={rule}><code>{rule}</code><IconButton icon="X" label={`Remove ${rule}`} size={13} className="small" onClick={() => void change(kind, rule, false)} /></li>)}</ul>
       <form onSubmit={(e) => { e.preventDefault(); add(kind) }}><input value={text[kind] ?? ""} spellCheck={false} placeholder={kind === "allow" ? "Bash(npm test *)" : kind === "ask" ? "Bash(git push *)" : "Read(./.env)"} aria-label={`New rule: ${name}`} onChange={(e) => setText({ ...text, [kind]: e.target.value })} /><Button type="submit" disabled={!(text[kind] ?? "").trim()}>Add</Button></form></section>)}
   </>
 }

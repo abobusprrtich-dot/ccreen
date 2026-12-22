@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { destinations, type Destination, parseRule, proposedRule, ruleText } from "../../shared/rules.ts"
-import { baseName, compare } from "../../shared/text.ts"
+import { baseName, compare, within } from "../../shared/text.ts"
 import type { Json } from "../../shared/types.ts"
 import { allow, type Chat, deny, reply, state, stop } from "../app.ts"
 import { call } from "../bridge.ts"
@@ -80,6 +80,7 @@ function AlwaysAllow({ ask, chat, close }: Props & { close: () => void }) {
       <label><span>Allow without asking</span><input autoFocus spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { e.stopPropagation(); close() } }} aria-invalid={!rule} /></label>
       <p className={wide ? "warn" : "dim"}>{!rule ? "Write a tool name, with details in brackets if needed: Bash(npm test *)" : wide ? "This allows every command. Add the part you trust in brackets, for example Bash(npm test *)." : "A * at the end stands for anything that follows."}</p>
       <div className="places" role="radiogroup" aria-label="Where to remember it">{destinations.map((d) => <button key={d.id} type="button" role="radio" aria-checked={place === d.id} onClick={() => setPlace(d.id)}><b>{d.name}</b><span>{d.note}</span></button>)}</div>
+      {place === "projectSettings" && <p className="dim">This session uses it right away. Later ones do once you have trusted the folder in Claude Code itself: run claude here in a terminal and confirm.</p>}
       <div className="ask-actions"><Button strong disabled={!rule} onClick={save}>Allow and remember</Button><Button onClick={close}>Back</Button></div>
     </div>
   )
@@ -88,11 +89,12 @@ function AlwaysAllow({ ask, chat, close }: Props & { close: () => void }) {
 function Permission({ ask, chat }: Props) {
   const { tool_name: tool, input = {}, description, decision_reason: reason, blocked_path: blocked } = ask.body
   const path: string = input.file_path ?? input.notebook_path ?? ""
+  const outside = (x: string) => ![chat.cwd, ...chat.folders].some((folder) => within(x, folder))
   const [before, setBefore] = useState<string | null>(null)
   const [mode, setMode] = useState<"ask" | "always" | "no">("ask")
   const [note, setNote] = useState("")
   useEffect(() => { if (tool === "Write" && path) void call("files:open", path).then((f) => setBefore(f.text ?? (f.size ? "" : null))).catch(() => {}) }, [tool, path])
-  const suggestions: Json[] = ask.body.permission_suggestions ?? [], toMode = suggestions.find((s) => s.type === "setMode"), folders = suggestions.find((s) => s.type === "addDirectories")
+  const suggestions: Json[] = ask.body.permission_suggestions ?? [], toMode = suggestions.find((s) => s.type === "setMode"), folders = suggestions.find((s) => s.type === "addDirectories" && s.directories?.some((x: string) => outside(x)))
   const once = () => void reply(chat, ask, allow(ask))
   const no = () => void reply(chat, ask, note.trim() ? deny(`The user declined this and said: ${note.trim()}`) : deny("The user declined this. Ask what they would like instead, or continue without it.", false))
   useKeys(chat, (e) => {
@@ -108,7 +110,7 @@ function Permission({ ask, chat }: Props) {
       {reason && <p className="dim">{typeof reason === "string" ? reason : reason.reason ?? ""}</p>}
       <RequestBody tool={tool} input={input} before={before} path={path} />
       {path && <p className="dim path">{path}</p>}
-      {blocked && <p className="warn">This is outside the folders of this session: {blocked}</p>}
+      {blocked && outside(blocked) && <p className="warn">This is outside the folders of this session: {blocked}</p>}
       {mode === "always" ? <AlwaysAllow ask={ask} chat={chat} close={() => setMode("ask")} /> : mode === "no" ? (
         <div className="decline"><GrowingText autoFocus value={note} change={setNote} placeholder="What should Claude do instead?" aria-label="What should Claude do instead?" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); no() } if (e.key === "Escape") { e.stopPropagation(); setMode("ask") } }} />
           <div className="ask-actions"><Button strong onClick={no}>Decline</Button><Button onClick={() => { void reply(chat, ask, deny("The user stopped here.", true)); void stop(chat) }}>Decline and stop</Button><Button onClick={() => setMode("ask")}>Back</Button></div></div>

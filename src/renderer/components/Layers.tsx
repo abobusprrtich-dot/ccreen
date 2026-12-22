@@ -105,7 +105,7 @@ export function Layers() {
     {layer?.items && <Menu key={`${layer.anchor.x},${layer.anchor.y}`} anchor={layer.anchor} side={layer.side} items={layer.items} title={layer.title} width={layer.width} close={close} first />}
     {layer?.node && <Card key={`${layer.anchor.x},${layer.anchor.y}`} layer={layer} />}
     {dialogs[0] && <DialogBox key={dialogs[0].title} dialog={dialogs[0]} />}
-    <div className="notices" aria-live="polite">{notices.map((n) => <div key={n.id} className={`notice ${n.tone}`} role={n.tone === "bad" ? "alert" : "status"}><Icon name={n.tone === "bad" ? "TriangleAlert" : "Info"} size={17} /><span>{n.text}</span><IconButton icon="X" label="Dismiss" size={14} className="small" onClick={() => dismiss(n.id)} /></div>)}</div>
+    <div className="notices" aria-live="polite">{notices.map((n) => <div key={n.id} className={`notice ${n.tone}`} role={n.tone === "bad" ? "alert" : "status"}><Icon name={n.tone === "bad" ? "TriangleAlert" : "Info"} size={17} /><span>{n.text}</span>{n.action && <Button onClick={() => { dismiss(n.id); n.action!.act() }}>{n.action.label}</Button>}<IconButton icon="X" label="Dismiss" size={14} className="small" onClick={() => dismiss(n.id)} /></div>)}</div>
   </>
 }
 export { changed }

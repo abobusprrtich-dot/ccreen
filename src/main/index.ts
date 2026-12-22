@@ -50,6 +50,7 @@ async function start(options: StartOptions): Promise<Json> {
     message: (message) => { if (engines.get(key) === engine) tell("engine:message", key, message) },
     asked: (request, body) => { if (engines.get(key) === engine) tell("engine:asked", key, request, body) },
     withdrawn: (request) => tell("engine:withdrawn", key, request),
+    untrusted: () => tell("engine:untrusted", key),
     exit: (reason) => { if (engines.get(key) === engine) { engines.delete(key); tell("engine:exit", key, reason) } },
   })
   engines.set(key, engine)

@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 
@@ -6,6 +7,8 @@ export default async function (launch) {
   const t = await launch("asks")
   const { page, dirs, check, send, idle, until } = t
   await until(() => window.app.cli?.signedIn)
+  // The session is in a folder of a repository, not at its root. Outside Windows the CLI keeps personal rules at the root.
+  const root = path.dirname(dirs.work); execSync("git init -q", { cwd: root })
   const requests = () => fs.readFileSync(path.join(dirs.work, "../requests.jsonl"), "utf8")
   const settle = () => page.waitForTimeout(560)
 
@@ -13,6 +16,7 @@ export default async function (launch) {
   const bash = (command, description) => send(`use Bash ${JSON.stringify({ command, description })}`)
   await bash("mkdir first", "Make a folder")
   await page.locator(".ask").waitFor()
+  check("nothing here is called outside", !(await page.locator(".ask").innerText()).includes("outside"))
   check("a command is shown in full with its reason", /Run this command\?[\s\S]*Make a folder[\s\S]*mkdir first/.test(await page.locator(".ask").innerText()))
   await page.getByRole("button", { name: "Always allow…" }).click()
   const rule = page.getByLabel("Allow without asking")
@@ -25,7 +29,7 @@ export default async function (launch) {
   await page.getByRole("radio", { name: /This folder, only for me/ }).click()
   await page.getByRole("button", { name: "Allow and remember" }).click()
   await idle()
-  const local = path.join(dirs.work, ".claude/settings.local.json")
+  const local = path.join(process.platform === "win32" ? dirs.work : root, ".claude/settings.local.json")
   const written = async (kind, rule) => { for (let i = 0; i < 80; i++) { try { if (JSON.parse(fs.readFileSync(local, "utf8")).permissions[kind].includes(rule)) return true } catch {} await page.waitForTimeout(100) } return false }
   check("the rule is written where Claude Code looks", await written("allow", "Bash(mkdir *)"), fs.existsSync(local) ? fs.readFileSync(local, "utf8") : "no file")
   await bash("mkdir second", "Make another")
@@ -47,6 +51,15 @@ export default async function (launch) {
   await bash("mkdir third", "Not allowed")
   await idle()
   check("a refusal rule wins", !fs.existsSync(path.join(dirs.work, "third")))
+
+  // The CLI skips shared rules until it was told to trust the folder, and the app says so
+  fs.mkdirSync(path.join(dirs.work, ".claude"), { recursive: true }); fs.writeFileSync(path.join(dirs.work, ".claude/settings.json"), JSON.stringify({ permissions: { allow: ["Bash(touch *)"] } }))
+  await t.press("Control+n"); await send("say hello"); await idle()
+  check("skipped shared rules are explained", await until(() => document.querySelector(".notice")?.textContent.includes("skips the shared")))
+  await t.shot("shared-rules")
+  await page.locator(".notice").getByRole("button", { name: "Open terminal" }).click()
+  check("the way to trust the folder is one click", await until(() => document.querySelector(".xterm-rows")?.textContent.includes("claude"), null, 20000))
+  await t.press("Control+j")
 
   // One question, answered with a key
   const ask = (questions) => send(`use AskUserQuestion ${JSON.stringify({ questions })}`)

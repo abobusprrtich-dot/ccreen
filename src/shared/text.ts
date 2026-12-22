@@ -26,6 +26,12 @@ export const samePath = (a: string, b: string) => {
   return /^[a-z]:/i.test(a) ? plain(a).toLowerCase() === plain(b).toLowerCase() : plain(a) === plain(b)
 }
 
+/** Is this path the folder itself or something in it? */
+export const within = (path: string, folder: string) => {
+  const parts = path.split(/[\\/]/), depth = folder.replace(/[\\/]+$/, "").split(/[\\/]/).length
+  return !parts.includes("..") && samePath(parts.slice(0, depth).join("/"), folder)
+}
+
 export const lines = (text: string) => {
   const all = text.replace(/\r\n?/g, "\n")
   return all === "" ? [] : (all.endsWith("\n") ? all.slice(0, -1) : all).split("\n")

@@ -9,6 +9,8 @@ interface Listener {
   message(message: Json): void
   asked(request: string, body: Json): void
   withdrawn(request: string): void
+  /** The CLI skips the shared "allow" rules of a folder that it was never told to trust. */
+  untrusted?(): void
   exit(reason: string | null): void
 }
 
@@ -29,6 +31,7 @@ export class Engine {
     child.stdin!.on("error", () => {})
     child.stderr!.setEncoding("utf8").on("data", (text: string) => {
       for (const line of text.split("\n")) if (line.trim()) this.errors.push(line.replace(/\x1b\[[0-9;]*m/g, "").trim())
+      if (/permissions\.allow entr.*has not been trusted/.test(text)) this.listener.untrusted?.()
       this.errors.splice(0, this.errors.length - 12)
     })
     readline.createInterface({ input: child.stdout!, crlfDelay: Infinity }).on("line", (line) => {

@@ -45,7 +45,7 @@ export interface Tab { id: string; kind: ToolKind | "document" | "editor" | "ima
 export interface MenuItem { icon?: string; label: string; hint?: string; note?: string; on?: boolean; act?: () => void; more?: () => (MenuItem | "line")[]; out?: boolean; danger?: boolean; disabled?: boolean }
 export interface Layer { anchor: DOMRect; items?: (MenuItem | "line")[]; title?: string; node?: ReactNode; width?: number; side: "below" | "above" | "right"; owner: unknown }
 export interface Dialog { title: string; text?: ReactNode; action: string; danger?: boolean; field?: { value: string; hint?: string }; done(value: string | boolean): void }
-export interface Notice { id: number; text: string; tone: "bad" | "info" }
+export interface Notice { id: number; text: string; tone: "bad" | "info"; action?: { label: string; act: () => void } }
 
 export const state = {
   settings: defaultSettings as Settings,
@@ -94,12 +94,12 @@ export const useChat = (chat: Chat): Chat => { useSyncExternalStore(subscribe, (
 
 // ---- Small conversations with the person ----
 let notices = 0
-export function notify(text: string, tone: "bad" | "info" = "bad") {
+export function notify(text: string, tone: "bad" | "info" = "bad", action?: Notice["action"]) {
   if (!text) return
   const id = ++notices
-  state.notices = [...state.notices.filter((n) => n.text !== text), { id, text, tone }].slice(-3)
+  state.notices = [...state.notices.filter((n) => n.text !== text), { id, text, tone, action }].slice(-3)
   changed()
-  setTimeout(() => dismiss(id), tone === "bad" ? 14000 : 5000)
+  setTimeout(() => dismiss(id), tone === "bad" || action ? 14000 : 5000)
 }
 export const dismiss = (id: number) => { state.notices = state.notices.filter((n) => n.id !== id); changed() }
 export const failure = (error: unknown) => notify(error instanceof Error ? error.message : String(error))
@@ -172,6 +172,13 @@ export async function boot() {
     settled(chat)
   })
   bridge.on("engine:withdrawn", (key, request) => { const chat = byKey(key); if (chat) { chat.answered(request); settled(chat) } })
+  const told = new Set<string>()
+  bridge.on("engine:untrusted", (key) => {
+    const chat = byKey(key)
+    if (!chat || told.has(chat.cwd)) return
+    told.add(chat.cwd)
+    notify("Claude Code skips the shared “Allowed” rules of this folder until you trust it there. Run claude in the terminal once and confirm.", "info", { label: "Open terminal", act: () => openTerminal("claude") })
+  })
   bridge.on("engine:exit", (key, reason) => {
     const chat = byKey(key)
     if (!chat) return

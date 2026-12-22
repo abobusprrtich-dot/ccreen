@@ -102,6 +102,8 @@ export interface Plugin { id: string; name: string; note: string; market: string
 export type RuleKind = "allow" | "ask" | "deny"
 export type RuleScope = "user" | "project" | "local"
 export type Rules = Record<RuleKind, string[]>
+/** `folder` is where the CLI keeps the personal rules for a session. */
+export type AllRules = Record<RuleScope, Rules> & { folder: string }
 export interface OpenedFile { path: string; text: string | null; stamp: number; size: number }
 
 /** Totals read from the transcripts on this computer. Nothing leaves it. */
@@ -156,7 +158,7 @@ export interface Calls {
   "files:image": (path: string) => { data: string; media: string } | null
   "files:resolve": (cwd: string, target: string) => { path: string; folder: boolean; inside: boolean } | null
   "files:notes": (cwd: string) => { folder: string; files: { name: string; path: string; at: number }[]; instructions: string | null }
-  "rules:read": (cwd: string) => Record<RuleScope, Rules>
+  "rules:read": (cwd: string) => AllRules
   "rules:change": (cwd: string, scope: RuleScope, kind: RuleKind, rule: string, add: boolean) => void
   "visual:put": (html: string) => string
   "terminal:open": (cwd: string, columns: number, rows: number) => string
@@ -170,6 +172,7 @@ export interface Events {
   "engine:message": (id: string, message: Json) => void
   "engine:asked": (id: string, request: string, body: Json) => void
   "engine:withdrawn": (id: string, request: string) => void
+  "engine:untrusted": (id: string) => void
   "engine:exit": (id: string, reason: string | null) => void
   "terminal:data": (id: string, data: string) => void
   "terminal:exit": (id: string) => void
