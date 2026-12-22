@@ -201,11 +201,12 @@ async function addFolder(chat: Chat) {
 export const modeItems = (chat: Chat) => modes.map((m) => ({ icon: m.icon, label: m.name, note: m.note, on: m.id === chat.mode, danger: m.id === "bypassPermissions", act: () => void setMode(chat, m.id).catch(failure) }))
 
 function Footer({ chat, home }: { chat: Chat; home: boolean }) {
-  const mode = modes.find((m) => m.id === chat.mode)!, model = modelOf(chat), effort = efforts.find(([id]) => id === chat.effort)?.[1]
+  const mode = modes.find((m) => m.id === chat.mode)!, effort = efforts.find(([id]) => id === chat.effort)?.[1]
   const used = chat.context ? (chat.context.totalTokens / chat.context.maxTokens) * 100 : null
-  const modelItems = (rows: ModelRow[], numbered: boolean) => rows.map((r, i) => ({ label: r.name, badge: [r.standard && "Default", r.credits === "needed" ? "Uses credits" : r.credits && "May use credits"].filter(Boolean).join(", ") || undefined, hint: numbered && i < 9 ? String(i + 1) : undefined, on: r.id === (model?.resolvedModel ?? chat.model), act: () => void setModel(chat, r) }))
+  const modelItems = (rows: ModelRow[], numbered: boolean) => rows.map((r, i) => ({ label: r.name, badge: [r.standard && "Default", r.credits === "needed" ? "Uses credits" : r.credits && "May use credits"].filter(Boolean).join(", ") || undefined, hint: numbered && i < 9 ? String(i + 1) : undefined, on: r.id === (modelOf(chat)?.resolvedModel ?? chat.model), act: () => void setModel(chat, r) }))
   const modelMenu = (e: React.MouseEvent) => {
-    const { main, more } = modelRows()
+    // Read the lists when the menu opens. What was drawn last can be older.
+    const { main, more } = modelRows(), model = modelOf(chat)
     openMenu(e.currentTarget, [
       ...(main.length ? modelItems(main, true) : [{ label: state.cli?.signedIn ? "Reading models…" : "Sign in to see models", disabled: true }]),
       ...(model?.supportedEffortLevels?.length ? ["line" as const, { label: "Effort", value: effort ?? "Automatic", more: () => [["", "Automatic"] as [string, string], ...efforts].filter(([id]) => !id || model.supportedEffortLevels.includes(id)).map(([id, name]) => ({ label: name, on: chat.effort === id, act: () => void setEffort(chat, id) })) }] : []),
