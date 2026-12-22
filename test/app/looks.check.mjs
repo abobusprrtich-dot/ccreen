@@ -58,7 +58,7 @@ export default async function (launch) {
   await top(); await t.shot("answer-dark-1"); await at(".md table"); await t.shot("answer-dark-2"); await at(".chart"); await t.shot("charts-dark-1"); await at(".chart", 3); await t.shot("charts-dark-2"); await at(".chart", 6); await t.shot("charts-dark-3")
   // Find
   await t.press("Control+f"); await page.getByLabel("Find in session").fill("cache")
-  check("find counts and marks", /\d+ of \d+/.test(await page.locator(".find .dim").innerText()) && (await page.evaluate(() => CSS.highlights.get("found")?.size > 3)))
+  check("find counts and marks", await until(() => /\d+ of \d+/.test(document.querySelector(".find .dim").textContent) && CSS.highlights.get("found")?.size > 3))
   await page.keyboard.press("Escape")
   // Links into files
   await page.locator(".md a", { hasText: "src/cache.ts:12" }).click()
