@@ -26,6 +26,9 @@ export const samePath = (a: string, b: string) => {
   return /^[a-z]:/i.test(a) ? plain(a).toLowerCase() === plain(b).toLowerCase() : plain(a) === plain(b)
 }
 
+/** "plugin:parcels:parcels" and "claude.ai Gmail" are names for the CLI. People know them as parcels and Gmail. */
+export const connectorName = (name: string) => [...new Set(name.replace(/^claude\.ai |^plugin:/, "").split(":"))].join(": ")
+
 /** Is this path the folder itself or something in it? */
 export const within = (path: string, folder: string) => {
   const parts = path.split(/[\\/]/), depth = folder.replace(/[\\/]+$/, "").split(/[\\/]/).length

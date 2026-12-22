@@ -79,12 +79,17 @@ async function catalog(): Promise<Json> {
   } finally { void engine.close() }
 }
 
+/** The CLI lists what is installed without a description. The plugin has one. */
+function about(folder?: string): string {
+  try { return String(JSON.parse(fs.readFileSync(path.join(folder!, ".claude-plugin", "plugin.json"), "utf8")).description ?? "") } catch { return "" }
+}
+
 async function plugins(): Promise<Plugin[]> {
   const { code, text } = await runCli(["plugin", "list", "--json", "--available"], 60)
   const from = text.indexOf("{")
   if (code || from < 0) throw new Error(text.slice(0, 300) || "The list of plugins could not be read.")
   const data = JSON.parse(text.slice(from))
-  const own: Plugin[] = (data.installed ?? []).map((x: Json) => ({ id: x.id, name: x.displayName ?? String(x.id).split("@")[0], note: x.summary ?? x.description ?? "", market: String(x.id).split("@").pop(), installed: true, enabled: x.enabled === true }))
+  const own: Plugin[] = (data.installed ?? []).map((x: Json) => ({ id: x.id, name: x.displayName ?? String(x.id).split("@")[0], note: x.summary ?? x.description ?? about(x.installPath), market: String(x.id).split("@").pop(), installed: true, enabled: x.enabled === true }))
   const have = new Set(own.map((x) => x.id))
   return [...own, ...(data.available ?? []).filter((x: Json) => !have.has(x.pluginId)).map((x: Json) => ({ id: x.pluginId, name: x.name, note: x.description ?? "", market: x.marketplaceName ?? "", installed: false, enabled: false }))]
 }

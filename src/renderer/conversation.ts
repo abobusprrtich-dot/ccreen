@@ -31,7 +31,8 @@ export function friendly(name: string) {
   const m = name.match(/^mcp__(.+?)__(.+)$/)
   if (!m) return name
   const words = m[2].replace(/[_-]+/g, " ")
-  return `${m[1].replace(/^claude_ai_|^plugin_/, "").replace(/[_-]+/g, " ")}: ${words}`
+  // A plugin and its connector often have the same name: plugin_parcels_parcels.
+  return `${m[1].replace(/^claude_ai_|^plugin_/, "").replace(/^(.+)_\1$/, "$1").replace(/[_-]+/g, " ")}: ${words}`
 }
 
 export function describe(step: Step): string {

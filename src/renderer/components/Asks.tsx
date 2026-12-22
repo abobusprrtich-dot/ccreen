@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { destinations, type Destination, parseRule, proposedRule, ruleText } from "../../shared/rules.ts"
-import { baseName, compare, within } from "../../shared/text.ts"
+import { baseName, compare, connectorName, within } from "../../shared/text.ts"
 import type { Json } from "../../shared/types.ts"
 import { allow, type Chat, deny, reply, state, stop } from "../app.ts"
 import { call } from "../bridge.ts"
@@ -252,7 +252,7 @@ function Form({ ask, chat }: Props) {
   }
   return (
     <section className="ask form" aria-label="Form">
-      <header><Icon name="Plug" size={18} /><h2>{q.mcp_server_name ?? q.server_name ?? "A connector"} {url ? "wants you to open a page" : "needs your input"}</h2></header>
+      <header><Icon name="Plug" size={18} /><h2>{connectorName(q.mcp_server_name ?? q.server_name ?? "A connector")} {url ? "wants you to open a page" : "needs your input"}</h2></header>
       {q.message && <p>{q.message}</p>}
       {url && <><pre className="command">{url}</pre><Button onClick={() => void call("app:external", url)}>Open in browser</Button></>}
       {fields.map(([name, f]) => {

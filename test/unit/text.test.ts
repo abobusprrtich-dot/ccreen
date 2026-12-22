@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { ago, baseName, compare, count, lasted, lineOf, modelName, samePath, withoutLine, within } from "../../src/shared/text.ts"
+import { ago, baseName, compare, count, lasted, lineOf, modelName, samePath, withoutLine, connectorName, within } from "../../src/shared/text.ts"
 
 test("lines in cited files", () => {
   assert.deepEqual(["a.ts:42", "a.ts:42:7", "a.ts#L12-L20", "a.ts"].map(lineOf), [42, 42, 12, 0])
@@ -27,4 +27,8 @@ test("paths inside and outside a folder", () => {
   assert.ok(!within("/home/sam/app-two/a.ts", "/home/sam/app"))
   assert.ok(!within("/home/sam/app/../secret", "/home/sam/app"))
   assert.ok(!within("/etc/hosts", "/home/sam/app"))
+})
+
+test("connectors have the name that people know", () => {
+  assert.deepEqual(["plugin:parcels:parcels", "plugin:tools:mail", "claude.ai Gmail", "github"].map(connectorName), ["parcels", "tools: mail", "Gmail", "github"])
 })

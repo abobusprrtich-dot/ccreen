@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react"
-import { baseName, folderOf, shorten } from "../../shared/text.ts"
+import { connectorName, baseName, folderOf, shorten } from "../../shared/text.ts"
 import type { Calls, Json, View } from "../../shared/types.ts"
 import {
   attempt, changed, type Chat, checkCli, closeSplit, control, editFile, ensure, failure, forkChat, notify, openMenu, openPath, openTerminal, openTool, railVisible, readServers, set, setRemote, setView, show, split, state, togglePane, toolClock, useApp, useChat,
@@ -64,7 +64,7 @@ export function Servers({ chat }: { chat: Chat }) {
     setBusy("")
   }
   const words: Record<string, [string, string]> = { connected: ["good", "Turn off"], "needs-auth": ["warn", "Sign in"], failed: ["bad", "Reconnect"], pending: ["busy", "Connecting…"], disabled: ["", "Turn on"] }
-  return <ul className="servers">{[...chat.servers].sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected")).map((s) => { const [dot, label] = words[s.status] ?? ["", s.status]; return <li key={s.name} title={s.error ?? undefined}><i className={`dot ${dot}`} role="img" aria-label={s.status} /><span className="grow clip">{String(s.name).replace(/^claude\.ai |^plugin:/, "")}</span>{s.status === "connected" && s.tools?.length > 0 && <span className="dim">{s.tools.length} tools</span>}<button type="button" className="quiet" disabled={busy === s.name || s.status === "pending"} onClick={() => void act(s)}>{busy === s.name ? "…" : label}</button></li> })}</ul>
+  return <ul className="servers">{[...chat.servers].sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected")).map((s) => { const [dot, label] = words[s.status] ?? ["", s.status]; return <li key={s.name} title={s.error ?? undefined}><i className={`dot ${dot}`} role="img" aria-label={s.status} /><span className="grow clip">{connectorName(String(s.name))}</span>{s.status === "connected" && s.tools?.length > 0 && <span className="dim">{s.tools.length} tools</span>}<button type="button" className="quiet" disabled={busy === s.name || s.status === "pending"} onClick={() => void act(s)}>{busy === s.name ? "…" : label}</button></li> })}</ul>
 }
 
 export function Environment({ chat }: { chat: Chat }) {
