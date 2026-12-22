@@ -39,6 +39,13 @@ export default async function (launch) {
   await page.locator(".view:not([hidden])").getByRole("button", { name: "Edit" }).click()
   const editor = page.locator(".editor"); await editor.fill("# Notes\n\nchanged\n"); await editor.press("Control+s")
   check("the editor saves", await (async () => { for (let i = 0; i < 40; i++) { if (fs.readFileSync(path.join(dirs.work, "my notes.md"), "utf8").includes("changed")) return true; await page.waitForTimeout(50) } return false })())
+  // Keep typing while the file is being saved
+  const notes = () => fs.readFileSync(path.join(dirs.work, "my notes.md"), "utf8"), kept = async (text) => { for (let i = 0; i < 60; i++) { if (notes() === text) return true; await page.waitForTimeout(50) } return false }
+  await editor.fill("one"); await page.evaluate(async () => { const save = () => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ы", code: "KeyS", ctrlKey: true, bubbles: true, cancelable: true })); save(); for (let i = 0; i < 5; i++) await null; document.execCommand("insertText", false, " two") })
+  check("saving works with every keyboard layout", await kept("one"), notes()); await page.waitForTimeout(150)
+  check("what you type during a save stays", (await editor.inputValue()) === "one two", await editor.inputValue())
+  await editor.press("Control+s"); check("and the next save has it", await kept("one two"), notes())
+  check("a saved file is not marked", await until(() => !document.querySelector('.tab [aria-label="Not saved"]')))
   fs.writeFileSync(path.join(dirs.work, "my notes.md"), "someone else\n")
   await editor.fill("mine\n"); await editor.press("Control+s"); await page.locator(".notice.bad").waitFor()
   check("a change from elsewhere is not overwritten", fs.readFileSync(path.join(dirs.work, "my notes.md"), "utf8") === "someone else\n" && (await page.locator(".notice.bad").innerText()).includes("changed by something else"))

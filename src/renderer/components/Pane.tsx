@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { ago, baseName, lasted, shorten } from "../../shared/text.ts"
 import type { Calls, FileChange, FolderEntry, GitState } from "../../shared/types.ts"
 import {
@@ -122,16 +122,21 @@ function Document({ tab, chat }: { tab: Tab; chat: Chat }) {
     {text === undefined ? null : text === null ? <Empty>This file is not text, is too large, or no longer exists.</Empty> : markdown && !source ? <div className="scroll pad page"><Markdown text={text} chat={chat} /></div> : <div className="scroll source" ref={body}><pre>{rows.slice(0, 20000).map((r, i) => <div key={i} data-line={i + 1} className={i + 1 === tab.line ? "here" : ""}><span className="n">{i + 1}</span><code dangerouslySetInnerHTML={{ __html: r || " " }} /></div>)}</pre></div>}</>
 }
 function Editor({ tab }: { tab: Tab }) {
-  const [text, setText] = useState<string | null>(null), saved = useRef({ text: "", stamp: 0 })
-  useEffect(() => { void attempt(() => call("files:open", tab.path!)).then((f) => { if (!f) return; saved.current = { text: f.text ?? "", stamp: f.stamp }; setText(f.text ?? "") }) }, [tab.path])
-  const dirty = text !== null && text !== saved.current.text
-  useEffect(() => { if (tab.dirty !== dirty) { tab.dirty = dirty; changed() } }, [dirty, tab])
-  const save = async () => {
-    if (text === null) return
-    if (/\.json$/i.test(tab.path!) && text.trim()) try { JSON.parse(text) } catch (e) { return notify(`Not saved, because this is not valid JSON: ${(e as Error).message}`) }
-    await attempt(async () => { const stamp = await call("files:write", tab.path!, text, saved.current.stamp); saved.current = { text, stamp }; tab.dirty = false; toolClock.value++; setText(text); changed() })
-  }
-  return <><Bar><span className="grow clip dim" title={tab.path}>{tab.path}</span><Button strong disabled={!dirty} onClick={() => void save()}>Save</Button></Bar>{text !== null && <textarea className="editor" autoFocus spellCheck={false} value={text} placeholder={tab.hint} aria-label={tab.title} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "s" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void save() } }} />}</>
+  const [text, setText] = useState<string | null | undefined>(undefined), [, redraw] = useReducer((n: number) => n + 1, 0)
+  const typed = useRef(""), saved = useRef({ text: "", stamp: 0 }), saving = useRef(Promise.resolve())
+  const type = (value: string) => { typed.current = value; setText(value) }
+  // Text is null for a file that is no text or too large. A new file has no size and starts empty.
+  useEffect(() => { void attempt(() => call("files:open", tab.path!)).then((f) => { if (!f) return; if (f.text === null && f.size) return setText(null); saved.current = { text: f.text ?? "", stamp: f.stamp }; type(f.text ?? "") }) }, [tab.path])
+  const dirty = typeof text === "string" && text !== saved.current.text
+  useEffect(() => { if (tab.dirty !== dirty) { tab.dirty = dirty; changed() } })
+  // One save after the other, each with what is in the field by then. You can go on typing meanwhile.
+  const save = () => { saving.current = saving.current.then(async () => {
+    const now = typed.current
+    if (now === saved.current.text) return
+    if (/\.json$/i.test(tab.path!) && now.trim()) try { JSON.parse(now) } catch (e) { return notify(`Not saved, because this is not valid JSON: ${(e as Error).message}`) }
+    await attempt(async () => { const stamp = await call("files:write", tab.path!, now, saved.current.stamp); saved.current = { text: now, stamp }; toolClock.value++; redraw(); changed() })
+  }) }
+  return <><Bar><span className="grow clip dim" title={tab.path}>{tab.path}</span><Button strong disabled={!dirty} onClick={save}>Save</Button></Bar>{text === null ? <Empty>This file is not text or is too large to edit here.</Empty> : text !== undefined && <textarea className="editor" autoFocus spellCheck={false} value={text} placeholder={tab.hint} aria-label={tab.title} onChange={(e) => type(e.target.value)} onKeyDown={(e) => { if ((e.key.toLowerCase() === "s" || e.code === "KeyS") && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); save() } }} />}</>
 }
 function Picture({ tab }: { tab: Tab }) {
   const [full, setFull] = useState(false), p = tab.picture!, url = pictureUrl(p)
