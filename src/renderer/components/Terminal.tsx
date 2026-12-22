@@ -26,7 +26,7 @@ export function TerminalView({ tab, cwd }: { tab: Tab; cwd: string }) {
     // Ctrl+C copies when something is selected, and Ctrl+V pastes, as in other Windows and Linux terminals of today.
     xterm.attachCustomKeyEventHandler((e) => {
       if (e.type !== "keydown" || bridge.platform === "darwin" || !e.ctrlKey || e.altKey) return true
-      if (e.key.toLowerCase() === "c" && xterm.hasSelection()) { void navigator.clipboard.writeText(xterm.getSelection()); xterm.clearSelection(); return false }
+      if ((e.key.toLowerCase() === "c" || e.code === "KeyC") && xterm.hasSelection()) { void navigator.clipboard.writeText(xterm.getSelection()); xterm.clearSelection(); return false }
       return !["v", "k", "j", "b", "`", ","].includes(e.key.toLowerCase()) || (e.shiftKey && e.key.toLowerCase() !== "v")
     })
     const offData = bridge.on("terminal:data", (from, text) => { if (from === id.current) xterm.write(text) }), offExit = bridge.on("terminal:exit", (from) => { if (from === id.current) { id.current = null; setEnded(true) } })
