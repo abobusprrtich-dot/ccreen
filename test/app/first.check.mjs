@@ -26,7 +26,7 @@ export default async function (launch) {
   check("the folder is remembered", saved().folder === dirs.work && saved().trusted.join() === dirs.work, JSON.stringify([saved().folder, saved().trusted]))
 
   // ---- Models ----
-  const menu = page.locator(".menu").first(), rows = () => menu.locator("> button").allInnerTexts(), open = () => page.locator(".chip-button.model").click()
+  const menu = page.locator(".menu").first(), rows = () => menu.locator("> button").allInnerTexts(), open = async () => { await until(() => !document.querySelector(".menu")); await page.locator(".chip-button.model").click(); await until(() => document.querySelector(".menu")?.contains(document.activeElement)) }
   const model = (value, resolvedModel, displayName, overflow) => ({ value, resolvedModel, displayName, overflow, supportedEffortLevels: ["low", "medium", "high"] })
   const offer = (plan, credits) => page.evaluate(([models, plan, credits]) => { window.app.models = models; window.app.cli.plan = plan; window.app.usage = { rate_limits: { extra_usage: { is_enabled: credits } } } }, [[
     model("default", "claude-opus-5-5", "Default (recommended)"), model("opus", "claude-opus-5-6", "Opus 5.6"), model("claude-opus-5-5", "claude-opus-5-5", "Opus 5.5"), model("sonnet", "claude-sonnet-5-6", "Sonnet 5.6"), model("fable", "claude-fable-5-2", "Fable 5.2"), model("haiku", "claude-haiku-5-5", "Haiku 5.5"), model("claude-opus-5", "claude-opus-5", "Opus 5", true), model("claude-fable-5-1", "claude-fable-5-1", "Fable 5.1", true),
@@ -65,7 +65,7 @@ export default async function (launch) {
   await page.keyboard.press("Escape")
 
   // ---- Your picture ----
-  await page.getByRole("button", { name: "Account", exact: true }).click(); await page.getByRole("menuitem", { name: "Name and picture" }).click()
+  await until(() => !document.querySelector(".menu")); await page.getByRole("button", { name: "Account", exact: true }).click(); await page.getByRole("menuitem", { name: "Name and picture" }).click()
   await page.getByLabel("Your name").fill("Sam")
   const file = page.getByLabel("Picture file")
   await file.setInputFiles(path.join(import.meta.dirname, "picture.png"))
