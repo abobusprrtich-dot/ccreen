@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Menus open and close without drawing the whole conversation again, which made long sessions stutter
+- The choices of a submenu stay open while the pointer moves towards them
+- Menus and dialogs appear with a short, smooth movement. It follows the "reduce motion" setting of your system
+
 ## 0.2.0
 
 - New models show up on their own: Claude Code is kept up to date, as it is in a terminal. A switch in Settings turns that off

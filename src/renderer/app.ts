@@ -93,6 +93,12 @@ export function changed(chat?: Chat) {
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener) }
 export const useApp = (): State => { useSyncExternalStore(subscribe, () => version); return state }
+/** Menus have a clock of their own. Opening one must not draw a long conversation again. */
+let layerVersion = 0
+const layerListeners = new Set<() => void>()
+const drawLayer = () => { layerVersion++; for (const listener of [...layerListeners]) listener() }
+const subscribeLayer = (listener: () => void) => { layerListeners.add(listener); return () => layerListeners.delete(listener) }
+export const useLayer = () => { useSyncExternalStore(subscribeLayer, () => layerVersion); return state.layer }
 export const useChat = (chat: Chat): Chat => { useSyncExternalStore(subscribe, () => chat.version); return chat }
 
 // ---- Small conversations with the person ----
@@ -120,25 +126,27 @@ export const askText = async (d: { title: string; text?: ReactNode; action: stri
 export function openMenu(target: Element, items: (MenuItem | "line")[], options: { side?: Layer["side"]; width?: number; title?: string } = {}) {
   if (state.layer?.owner === target) return closeLayer()
   state.layer = { anchor: target.getBoundingClientRect(), items, side: options.side ?? "below", width: options.width, title: options.title, owner: target }
-  changed()
+  drawLayer()
 }
-export function openMenuAt(x: number, y: number, items: (MenuItem | "line")[]) { state.layer = { anchor: new DOMRect(x, y, 0, 0), items, side: "below", owner: {} }; changed() }
+export function openMenuAt(x: number, y: number, items: (MenuItem | "line")[]) { state.layer = { anchor: new DOMRect(x, y, 0, 0), items, side: "below", owner: {} }; drawLayer() }
 export function openCard(target: Element, node: ReactNode, side: Layer["side"], width: number) {
   if (state.layer?.owner === target) return closeLayer()
   state.layer = { anchor: target.getBoundingClientRect(), node, side, width, owner: target }
-  changed()
+  drawLayer()
 }
-export const closeLayer = () => { if (state.layer) { state.layer = null; changed() } }
+export const closeLayer = () => { if (state.layer) { state.layer = null; drawLayer() } }
 
 // ---- Settings ----
+const looks: (keyof Settings)[] = ["theme", "accent", "readingFont", "textSize", "wideColumn"]
 export function set(change: Partial<Settings>) {
   state.settings = { ...state.settings, ...change }
-  applyLook()
+  if (looks.some((key) => key in change)) applyLook()
   changed()
   void call("settings:set", change)
 }
 const darkness = matchMedia("(prefers-color-scheme: dark)")
 export const isDark = () => state.settings.theme === "dark" || (state.settings.theme === "system" && darkness.matches)
+let frame = ""
 export function applyLook() {
   const s = state.settings, root = document.documentElement
   root.dataset.theme = isDark() ? "dark" : "light"
@@ -148,7 +156,11 @@ export function applyLook() {
   root.style.setProperty("--reading-size", `${s.textSize}px`)
   root.style.setProperty("--column", s.wideColumn ? "1080px" : "802px")
   const css = getComputedStyle(root)
-  void call("app:theme", { dark: isDark(), bar: css.getPropertyValue(state.modal ? "--bar-dim" : state.pane ? "--page" : "--page").trim(), symbol: css.getPropertyValue("--ink").trim() })
+  const look = { dark: isDark(), bar: css.getPropertyValue(state.modal ? "--bar-dim" : "--page").trim(), symbol: css.getPropertyValue("--ink").trim() }, next = JSON.stringify([look, s.theme])
+  // The system draws the frame of the window again for this and holds everything up meanwhile, so ask only for a real change.
+  if (next === frame) return
+  frame = next
+  void call("app:theme", look)
 }
 darkness.addEventListener("change", () => { applyLook(); changed() })
 

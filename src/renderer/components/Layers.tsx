@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { changed, closeLayer, type Dialog, dismiss, type Layer, type MenuItem, state, useApp } from "../app.ts"
+import { changed, closeLayer, type Dialog, dismiss, type Layer, type MenuItem, state, useApp, useLayer } from "../app.ts"
 import { keys } from "../bridge.ts"
 import { Button, IconButton } from "./basics.tsx"
 import { Icon } from "./Icon.tsx"
@@ -8,7 +8,7 @@ import { Icon } from "./Icon.tsx"
 function usePlace(anchor: DOMRect, side: Layer["side"], redo: unknown) {
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const el = box.current!, { width, height } = el.getBoundingClientRect(), gap = 6, edge = 8
+    const el = box.current!, width = el.offsetWidth, height = el.offsetHeight, gap = 6, edge = 8
     let left = anchor.left, top = side === "above" ? anchor.top - height - gap : anchor.bottom + gap
     if (side === "right") { left = anchor.right + gap; top = anchor.top - 6; if (left + width > innerWidth - edge) left = anchor.left - width - gap }
     else if (side === "above" && top < edge && innerHeight - anchor.bottom > anchor.top) top = anchor.bottom + gap
@@ -21,13 +21,18 @@ function usePlace(anchor: DOMRect, side: Layer["side"], redo: unknown) {
   return box
 }
 
-function Menu({ anchor, side, items, title, width, close, first }: { anchor: DOMRect; side: Layer["side"]; items: (MenuItem | "line")[]; title?: string; width?: number; close: (all: boolean) => void; first: boolean }) {
-  const [sub, setSub] = useState<{ item: MenuItem; anchor: DOMRect } | null>(null)
+function Menu({ anchor, side, items, title, width, close, first, enter }: { anchor: DOMRect; side: Layer["side"]; items: (MenuItem | "line")[]; title?: string; width?: number; close: (all: boolean) => void; first: boolean; enter?: () => void }) {
+  const [sub, setSub] = useState<{ item: MenuItem; items: (MenuItem | "line")[]; anchor: DOMRect } | null>(null)
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined), stay = () => clearTimeout(later.current)
+  useEffect(() => stay, [])
+  const show = (item: MenuItem | null, el?: Element) => { stay(); if (item !== (sub?.item ?? null)) setSub(item && { item, items: item.more!(), anchor: el!.getBoundingClientRect() }) }
+  // The way to an open submenu crosses other lines. Only a pointer that stays on one of them means it.
+  const over = (item: MenuItem, el: Element) => { stay(); const next = item.more ? item : null; if (!sub) { if (next) show(next, el) } else if (next !== sub.item) later.current = setTimeout(() => show(next, el), 220) }
   const box = usePlace(anchor, side, items)
   useEffect(() => { (first ? box.current : box.current?.querySelector<HTMLElement>("[role=menuitem]"))?.focus() }, [])
   const pick = (item: MenuItem, el: Element) => {
     if (item.disabled) return
-    if (item.more) return setSub({ item, anchor: el.getBoundingClientRect() })
+    if (item.more) return show(item, el)
     close(true)
     item.act?.()
   }
@@ -47,17 +52,17 @@ function Menu({ anchor, side, items, title, width, close, first }: { anchor: DOM
     e.stopPropagation()
   }
   return <>
-    <div ref={box} className="menu" role="menu" tabIndex={-1} style={{ width, visibility: "hidden" }} onKeyDown={keyDown}>
+    <div ref={box} className={`menu from-${side}`} role="menu" onPointerEnter={enter} tabIndex={-1} style={{ width, visibility: "hidden" }} onKeyDown={keyDown}>
       {title && <div className="menu-title">{title}</div>}
       {items.map((item, i) => item === "line" ? <hr key={i} /> : (
         <button key={i} type="button" role="menuitem" data-key={item.hint} aria-haspopup={item.more ? "menu" : undefined} aria-current={item.on || undefined} disabled={item.disabled} className={item.danger ? "danger" : ""}
-          onPointerEnter={(e) => { if (item.more) setSub({ item, anchor: e.currentTarget.getBoundingClientRect() }); else if (sub) setSub(null) }} onClick={(e) => pick(item, e.currentTarget)}>
+          onPointerEnter={(e) => over(item, e.currentTarget)} onClick={(e) => pick(item, e.currentTarget)}>
           {item.icon && <Icon name={item.icon} size={17} />}<span className="grow"><span>{item.label}</span>{item.badge && <em className="badge">{item.badge}</em>}{item.note && <small>{item.note}</small>}</span>
           {item.value && <span className="dim">{item.value}</span>}{item.hint && !(item.on && /^\d$/.test(item.hint)) && <kbd>{keys(item.hint)}</kbd>}{item.on && <Icon name="Check" size={16} />}{item.more && <Icon name="ChevronRight" size={16} />}{item.out && <Icon name="ArrowUpRight" size={15} />}
         </button>
       ))}
     </div>
-    {sub && <Menu anchor={sub.anchor} side="right" items={sub.item.more!()} width={270} first={false} close={(all) => (all ? close(true) : (setSub(null), box.current?.focus()))} />}
+    {sub && <Menu key={sub.anchor.y} enter={stay} anchor={sub.anchor} side="right" items={sub.items} width={270} first={false} close={(all) => (all ? close(true) : (setSub(null), box.current?.focus()))} />}
   </>
 }
 
@@ -65,12 +70,12 @@ function Card({ layer }: { layer: Layer }) {
   const box = usePlace(layer.anchor, layer.side, layer)
   useEffect(() => {
     // The content can grow after it opened, for example when details unfold.
-    const watch = new ResizeObserver(() => { const el = box.current; if (!el) return; const r = el.getBoundingClientRect(); if (r.bottom > innerHeight - 8) el.style.top = `${Math.max(8, innerHeight - 8 - r.height)}px`; else if (layer.side === "above" && r.bottom < layer.anchor.top - 6) el.style.top = `${layer.anchor.top - 6 - r.height}px` })
+    const watch = new ResizeObserver(() => { const el = box.current; if (!el) return; const height = el.offsetHeight, bottom = el.offsetTop + height; if (bottom > innerHeight - 8) el.style.top = `${Math.max(8, innerHeight - 8 - height)}px`; else if (layer.side === "above" && bottom < layer.anchor.top - 6) el.style.top = `${layer.anchor.top - 6 - height}px` })
     watch.observe(box.current!)
     box.current!.focus()
     return () => watch.disconnect()
   }, [layer])
-  return <div ref={box} className="menu pop" role="dialog" tabIndex={-1} style={{ width: layer.width, visibility: "hidden" }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeLayer() } }}>{layer.node}</div>
+  return <div ref={box} className={`menu pop from-${layer.side}`} role="dialog" tabIndex={-1} style={{ width: layer.width, visibility: "hidden" }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeLayer() } }}>{layer.node}</div>
 }
 
 function DialogBox({ dialog }: { dialog: Dialog }) {
@@ -93,7 +98,7 @@ function DialogBox({ dialog }: { dialog: Dialog }) {
 
 export function Layers() {
   useApp()
-  const { layer, dialogs, notices } = state
+  const layer = useLayer(), { dialogs, notices } = state
   useEffect(() => {
     if (!layer) return
     const away = (e: Event) => { if (!(e.target as Element)?.closest?.(".menu") && !(layer.owner instanceof Element && layer.owner.contains(e.target as Node))) closeLayer() }

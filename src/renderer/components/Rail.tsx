@@ -1,4 +1,4 @@
-import { type MouseEvent, useMemo, useState } from "react"
+import { type MouseEvent, memo, useMemo, useState } from "react"
 import { baseName, samePath } from "../../shared/text.ts"
 import type { SessionInfo } from "../../shared/types.ts"
 import {
@@ -29,17 +29,20 @@ const stateOf = (chat?: Chat): [string, string] | null => (!chat ? null : chat.w
 
 function Row({ info }: { info: SessionInfo }) {
   const chat = state.chats.find((c) => c.sessionId === info.id && !c.fork) ?? state.chats.find((c) => c.key === info.id), mark = stateOf(chat), now = !state.page && chat !== undefined && (chat === state.current || chat === state.second)
+  return <Line info={info} now={now} tone={mark?.[0]} word={mark?.[1]} />
+}
+const Line = memo(function Line({ info, now, tone, word }: { info: SessionInfo; now: boolean; tone?: string; word?: string }) {
   return (
     <div className={`session ${now ? "now" : ""}`} onContextMenu={(e) => { e.preventDefault(); openMenuAt(e.clientX, e.clientY, sessionItems(info)) }}>
-      <button type="button" aria-current={now || undefined} title={`${info.title}\n${new Date(info.modified).toLocaleString()}${mark ? `\n${mark[1]}` : ""}`} onClick={(e) => void openSession(info, e.ctrlKey || e.metaKey)} onAuxClick={(e) => { if (e.button === 1) void openSession(info, true) }}>
+      <button type="button" aria-current={now || undefined} title={`${info.title}\n${new Date(info.modified).toLocaleString()}${word ? `\n${word}` : ""}`} onClick={(e) => void openSession(info, e.ctrlKey || e.metaKey)} onAuxClick={(e) => { if (e.button === 1) void openSession(info, true) }}>
         <span className="grow clip">{info.title}</span>
         {info.pulls.length > 0 && <span className="pulls" title={info.pulls.length === 1 ? "1 pull request" : `${info.pulls.length} pull requests`}><Icon name="GitPullRequest" size={15} />{info.pulls.length > 1 && info.pulls.length}</span>}
-        {mark && <i className={`dot ${mark[0]}`} role="img" aria-label={mark[1]} />}
+        {word && <i className={`dot ${tone}`} role="img" aria-label={word} />}
       </button>
       <IconButton icon="Ellipsis" label={`Options for ${info.title}`} size={15} className="small more" onClick={(e) => openMenu(e.currentTarget, sessionItems(info), { width: 262 })} />
     </div>
   )
-}
+})
 
 function Group({ id, title, list, folder }: { id: string; title: string; list: SessionInfo[]; folder?: string }) {
   const [all, setAll] = useState(false)
@@ -55,8 +58,13 @@ function Group({ id, title, list, folder }: { id: string; title: string; list: S
 }
 
 /** Sessions that have not been written to disk yet still belong in the list. */
+let listed: { saved: unknown; key: string; list: SessionInfo[] } | undefined
 export function everySession(): SessionInfo[] {
-  const saved = state.sessions ?? []
+  const saved = state.sessions ?? [], key = JSON.stringify(state.chats.map((c) => [c.key, c.sessionId, c.empty, c.fork, c.title, c.cwd, c.file]))
+  if (listed?.saved !== state.sessions || listed.key !== key) listed = { saved: state.sessions, key, list: collect(saved) }
+  return listed.list
+}
+function collect(saved: SessionInfo[]): SessionInfo[] {
   const fresh = state.chats.filter((c) => !c.empty && (c.fork || !saved.some((s) => s.id === c.sessionId))).map((c) => ({ id: c.fork ? c.key : c.sessionId, file: c.fork ? "" : c.file ?? "", cwd: c.cwd, title: c.title, modified: Date.now(), size: 0, pulls: [] }))
   return [...fresh.reverse(), ...saved]
 }
@@ -85,7 +93,7 @@ export const RailButtons = () => <>
 export function Rail() {
   useApp()
   const { settings, sessions, cli, page } = state
-  const all = everySession(), pinned = settings.pinned.map((id) => all.find((s) => s.id === id)).filter((s) => s !== undefined)
+  const all = everySession(), pinned = useMemo(() => settings.pinned.map((id) => all.find((s) => s.id === id)).filter((s) => s !== undefined), [all, settings.pinned])
   const groups = useMemo(() => { const map = new Map<string, SessionInfo[]>(); for (const s of all) { if (pinned.includes(s)) continue; const key = [...map.keys()].find((k) => samePath(k, s.cwd)) ?? s.cwd; map.set(key, [...(map.get(key) ?? []), s]) } return [...map] }, [all, pinned])
   const name = settings.name || cli?.email?.split("@")[0] || "", plan = planName(), used = (limits().find((l) => l.name === "5-hour limit") ?? limits()[0])?.used ?? 0
   const nav = (icon: string, label: string, act: (e: MouseEvent<HTMLButtonElement>) => void, on = false, title?: string) => <button type="button" className={`nav ${on ? "on" : ""}`} title={title} onClick={act}><Icon name={icon} size={18} />{label}</button>

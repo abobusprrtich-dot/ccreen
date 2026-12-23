@@ -1,7 +1,7 @@
 {
   "name": "ccreen",
   "productName": "CCreen Code",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "An open-source desktop experience for the Claude Code CLI. Built by an enthusiast, not affiliated with Anthropic.",
   "keywords": [
     "claude-code",

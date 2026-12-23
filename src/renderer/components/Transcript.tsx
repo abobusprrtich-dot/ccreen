@@ -200,6 +200,12 @@ function Find({ root, close }: { root: RefObject<HTMLElement | null>; close: () 
   )
 }
 
+/** A long conversation is drawn again only when the conversation changes, not with every change in the window. */
+const Entries = memo(function Entries({ items, chat, busy, view }: { items: Item[]; chat: Chat; busy: boolean; view: string }) {
+  const newest = items.findLast((x) => x.kind === "changes")?.key
+  return items.map((item) => <div key={item.key} className={`item is-${item.kind}`}><Entry item={item} chat={chat} newest={item.key === newest} busy={item.kind === "prompt" && busy} view={view} /></div>)
+})
+
 export function Transcript({ chat, finding, setFinding }: { chat: Chat; finding: boolean; setFinding: (on: boolean) => void }) {
   useChat(chat)
   useApp()
@@ -226,14 +232,13 @@ export function Transcript({ chat, finding, setFinding }: { chat: Chat; finding:
     setFar(left > 160)
     if (el.scrollTop < 60 && chat.more && !chat.loading && !chat.busy) { const below = el.scrollHeight - el.scrollTop; stick.current = false; void loadEarlier(chat).then(() => requestAnimationFrame(() => { el.scrollTop = el.scrollHeight - below })) }
   }
-  const newest = chat.items.findLast((x) => x.kind === "changes")?.key
   return (
     <div className="transcript-area">
       <div className="transcript" ref={scroll} onScroll={onScroll} tabIndex={-1}>
         <div className="column" ref={column}>
           {chat.more && !chat.loading && chat.items.length > 0 && <button type="button" className="quiet center" onClick={() => void loadEarlier(chat)}>Show earlier messages</button>}
           {chat.loading && <div className="status"><span className="pulse"><i /><i /><i /></span>{chat.items.length ? "Reading earlier messages…" : "Opening…"}</div>}
-          {chat.items.map((item) => <div key={item.key} className={`item is-${item.kind}`}><Entry item={item} chat={chat} newest={item.key === newest} busy={item.kind === "prompt" && chat.busy} view={state.settings.view} /></div>)}
+          <Entries items={chat.items} chat={chat} busy={chat.busy} view={state.settings.view} />
           <Status chat={chat} />
         </div>
       </div>
